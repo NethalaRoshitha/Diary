@@ -14,7 +14,7 @@ import {
   isSameMonth, 
   isSameDay
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, User as UserIcon, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Memory } from '@/lib/types';
@@ -38,11 +38,11 @@ export function MemoryCalendar() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [displayName, setDisplayName] = useState('');
 
-  // Hydrate the name from localStorage
+  // Hydrate the name from Firebase profile or localStorage fallback
   useEffect(() => {
-    const savedName = localStorage.getItem('memory_calendar_user_name');
-    if (savedName) {
-      setDisplayName(savedName);
+    if (user) {
+      const name = user.displayName || localStorage.getItem('memory_calendar_user_name') || 'Lovely Soul';
+      setDisplayName(name);
     }
   }, [user]);
 
@@ -84,7 +84,6 @@ export function MemoryCalendar() {
   };
 
   const handleSignOut = () => {
-    // Clear the stored name as requested
     localStorage.removeItem('memory_calendar_user_name');
     if (auth) {
       signOutUser(auth);
@@ -100,7 +99,6 @@ export function MemoryCalendar() {
     );
   }
 
-  // If no user is logged in, show the redesigned AuthForm (Sign In Page)
   if (!user) {
     return <AuthForm />;
   }
@@ -119,15 +117,15 @@ export function MemoryCalendar() {
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative">
-      {/* Top Left Greeting Section */}
+      {/* Top Left Greeting */}
       <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex items-center gap-2 bg-white/40 backdrop-blur-md px-5 py-2.5 rounded-full border border-primary/10 shadow-sm z-20">
         <Sparkles className="w-4 h-4 text-primary animate-pulse" />
         <span className="font-headline text-base text-primary font-medium tracking-wide">
-          Hello, {displayName || 'Lovely Soul'} 💖
+          Hello, {displayName} 💖
         </span>
       </div>
 
-      {/* Top Right Sign Out Section */}
+      {/* Top Right Sign Out */}
       <div className="absolute top-4 right-4 sm:top-8 sm:right-8 z-20">
         <Button 
           variant="ghost" 

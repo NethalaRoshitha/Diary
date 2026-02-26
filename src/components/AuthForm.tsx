@@ -1,86 +1,185 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Heart, Loader2, Sparkles } from 'lucide-react';
-import { useFirebase, initiateAnonymousSignIn } from '@/firebase';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Heart, Loader2, Sparkles, Mail, Lock, User } from 'lucide-react';
+import { useFirebase, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
+import { updateProfile } from 'firebase/auth';
 
 export function AuthForm() {
-  const { auth, user } = useFirebase();
+  const { auth } = useFirebase();
   const [isLoading, setIsLoading] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
 
-  // Check if name already exists in localStorage to auto-login
-  useEffect(() => {
-    const savedName = localStorage.getItem('memory_calendar_user_name');
-    if (savedName && auth && !user) {
-      setIsLoading(true);
-      initiateAnonymousSignIn(auth);
-    }
-  }, [auth, user]);
-
-  const handleGetStarted = (e: React.FormEvent) => {
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !auth) return;
+    if (!email || !password || !name || !auth) return;
     
     setIsLoading(true);
-    // Save name to localStorage as requested
-    localStorage.setItem('memory_calendar_user_name', name.trim());
-    // Initiate anonymous sign-in to enable Firestore access
-    initiateAnonymousSignIn(auth);
+    try {
+      // We initiate the sign up
+      initiateEmailSignUp(auth, email, password);
+      
+      // Since initiateEmailSignUp is non-blocking in our SDK pattern, 
+      // the auth state change will be picked up by the provider.
+      // We also save the name to localStorage for the greeting as requested.
+      localStorage.setItem('memory_calendar_user_name', name.trim());
+      
+      // Small delay to allow the user to be created before we try to set the display name
+      // This is a bit of a workaround for the non-blocking pattern
+      setTimeout(() => {
+        if (auth.currentUser) {
+          updateProfile(auth.currentUser, { displayName: name.trim() });
+        }
+      }, 1000);
+
+    } catch (error) {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password || !auth) return;
+    
+    setIsLoading(true);
+    initiateEmailSignIn(auth, email, password);
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[80vh] px-4 animate-fade-in">
+    <div className="flex flex-col items-center justify-center min-h-[90vh] px-4 animate-fade-in py-12">
       <div className="mb-8 text-center">
         <div className="relative inline-block">
-          <Heart className="w-20 h-20 text-primary mx-auto mb-4 animate-pulse fill-primary/20" />
-          <Sparkles className="w-6 h-6 text-accent absolute -top-2 -right-2 animate-bounce" />
+          <Heart className="w-16 h-16 text-primary mx-auto mb-4 animate-pulse fill-primary/20" />
+          <Sparkles className="w-5 h-5 text-accent absolute -top-1 -right-1 animate-bounce" />
         </div>
-        <h1 className="text-5xl font-headline text-primary mb-2">Memory Calendar</h1>
-        <p className="text-muted-foreground italic font-light">Where every moment becomes a forever.</p>
+        <h1 className="text-4xl sm:text-5xl font-headline text-primary mb-2">Memory Calendar</h1>
+        <p className="text-muted-foreground italic font-light">Your love story, written in moments.</p>
       </div>
 
-      <Card className="w-full max-w-md border-none shadow-2xl bg-white/80 backdrop-blur-2xl rounded-[2.5rem] overflow-hidden p-2">
-        <CardHeader className="text-center pb-2 pt-8">
-          <CardTitle className="text-2xl font-headline text-primary/80">Welcome, Lovely Soul</CardTitle>
-          <p className="text-sm text-muted-foreground">Tell us your name to begin your journey.</p>
+      <Card className="w-full max-w-md border-none shadow-2xl bg-white/80 backdrop-blur-2xl rounded-[2.5rem] overflow-hidden">
+        <CardHeader className="text-center pt-8 pb-2">
+          <CardTitle className="text-2xl font-headline text-primary/80">Welcome Back</CardTitle>
+          <p className="text-sm text-muted-foreground">Sign in to access your cherished memories.</p>
         </CardHeader>
         
-        <CardContent className="pt-6 pb-10 px-8">
-          <form onSubmit={handleGetStarted} className="space-y-6">
-            <div className="space-y-3">
-              <Label htmlFor="userName" className="text-primary/70 font-medium ml-1">Your Name</Label>
-              <Input 
-                id="userName" 
-                placeholder="e.g. Juliet" 
-                className="rounded-2xl border-primary/10 bg-white/50 h-14 text-lg focus-visible:ring-primary/30" 
-                value={name} 
-                onChange={(e) => setName(e.target.value)} 
-                required 
-              />
-            </div>
-            <Button 
-              type="submit" 
-              className="w-full rounded-2xl bg-primary hover:bg-primary/90 h-14 text-xl font-headline shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]" 
-              disabled={isLoading || !name.trim()}
-            >
-              {isLoading ? (
-                <Loader2 className="animate-spin h-6 w-6" />
-              ) : (
-                "Get Started"
-              )}
-            </Button>
-          </form>
+        <CardContent className="px-8 pb-10">
+          <Tabs defaultValue="login" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-8 bg-primary/5 rounded-full p-1">
+              <TabsTrigger value="login" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">Login</TabsTrigger>
+              <TabsTrigger value="signup" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">Sign Up</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="login">
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="login-email">Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-3 h-4 w-4 text-primary/40" />
+                    <Input 
+                      id="login-email" 
+                      type="email" 
+                      placeholder="you@example.com" 
+                      className="pl-10 rounded-xl border-primary/10" 
+                      value={email} 
+                      onChange={(e) => setEmail(e.target.value)}
+                      required 
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="login-password">Password</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-3 h-4 w-4 text-primary/40" />
+                    <Input 
+                      id="login-password" 
+                      type="password" 
+                      placeholder="••••••••" 
+                      className="pl-10 rounded-xl border-primary/10" 
+                      value={password} 
+                      onChange={(e) => setPassword(e.target.value)}
+                      required 
+                    />
+                  </div>
+                </div>
+                <Button 
+                  type="submit" 
+                  className="w-full rounded-xl bg-primary hover:bg-primary/90 h-12 mt-4" 
+                  disabled={isLoading}
+                >
+                  {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Login"}
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="signup">
+              <form onSubmit={handleSignUp} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signup-name">Your Name</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-3 h-4 w-4 text-primary/40" />
+                    <Input 
+                      id="signup-name" 
+                      placeholder="e.g. Juliet" 
+                      className="pl-10 rounded-xl border-primary/10" 
+                      value={name} 
+                      onChange={(e) => setName(e.target.value)}
+                      required 
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-email">Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-3 h-4 w-4 text-primary/40" />
+                    <Input 
+                      id="signup-email" 
+                      type="email" 
+                      placeholder="you@example.com" 
+                      className="pl-10 rounded-xl border-primary/10" 
+                      value={email} 
+                      onChange={(e) => setEmail(e.target.value)}
+                      required 
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-password">Password</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-3 h-4 w-4 text-primary/40" />
+                    <Input 
+                      id="signup-password" 
+                      type="password" 
+                      placeholder="••••••••" 
+                      className="pl-10 rounded-xl border-primary/10" 
+                      value={password} 
+                      onChange={(e) => setPassword(e.target.value)}
+                      required 
+                    />
+                  </div>
+                </div>
+                <Button 
+                  type="submit" 
+                  className="w-full rounded-xl bg-primary hover:bg-primary/90 h-12 mt-4" 
+                  disabled={isLoading}
+                >
+                  {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Create Account"}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
       
       <p className="mt-8 text-xs text-muted-foreground/60 tracking-widest uppercase">
-        &bull; Private & Secure &bull;
+        &bull; Private & Secure Cloud Storage &bull;
       </p>
     </div>
   );
