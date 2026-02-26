@@ -525,10 +525,8 @@ export function MemoryCalendar() {
               <Card 
                 key={memory.date} 
                 onClick={() => { 
-                  setCurrentDate(parseISO(memory.date)); 
                   setSelectedDate(memory.date);
                   setIsModalOpen(true);
-                  navigateTo('monthly'); 
                 }} 
                 className="border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] overflow-hidden cursor-pointer hover:scale-[1.02] transition-all"
               >
@@ -657,7 +655,16 @@ export function MemoryCalendar() {
         )}
       </main>
 
-      <MemoryModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} date={selectedDate} existingMemory={selectedDate ? memories[selectedDate] : undefined} onSave={onSaveMemory} onDelete={onDeleteMemory} isEditMode={isEditMode} />
+      <MemoryModal 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)} 
+        date={selectedDate} 
+        existingMemory={selectedDate ? memories[selectedDate] : undefined} 
+        onSave={onSaveMemory} 
+        onDelete={onDeleteMemory} 
+        isEditMode={isEditMode}
+        openedFrom={view}
+      />
       <Slideshow isOpen={isSlideshowOpen} onClose={() => setIsSlideshowOpen(false)} memories={memoriesList?.filter(m => m.imageData).sort((a,b) => a.date.localeCompare(b.date)) || []} />
     </div>
   );

@@ -24,6 +24,7 @@ interface MemoryModalProps {
   onSave: (memory: Omit<Memory, 'ownerId'>) => void;
   onDelete: (date: string) => void;
   isEditMode: boolean;
+  openedFrom?: string;
 }
 
 const MOODS = ['😊', '😢', '😍', '😴', '😡'];
@@ -69,7 +70,8 @@ export function MemoryModal({
   existingMemory, 
   onSave, 
   onDelete,
-  isEditMode 
+  isEditMode,
+  openedFrom
 }: MemoryModalProps) {
   const { user } = useFirebase();
   const [caption, setCaption] = useState('');
@@ -197,7 +199,9 @@ export function MemoryModal({
       )}>
         <DialogHeader className="p-6 pb-2">
           <DialogTitle className="text-2xl font-headline text-primary text-center">
-            {isCropping ? "Perfect Your Photo" : (isEditMode ? "Diary Entry" : "Cherished Moment")}
+            {isCropping ? "Perfect Your Photo" : 
+              isEditMode ? "Diary Entry" : 
+              openedFrom === 'timeline' ? "Personal Reflection" : "Cherished Moment"}
           </DialogTitle>
           <p className="text-center text-muted-foreground font-light">{formattedDate}</p>
         </DialogHeader>
@@ -251,7 +255,26 @@ export function MemoryModal({
             </div>
           ) : !isEditMode ? (
             <div className="space-y-6 animate-fade-in min-h-[150px] flex flex-col">
-              {existingMemory || reflection ? (
+              {openedFrom === 'timeline' ? (
+                // Timeline Mode: Show ONLY reflection/diary
+                reflection ? (
+                  <div className="w-full p-6 bg-primary/5 rounded-2xl border border-primary/10 animate-fade-in">
+                    <div className="flex items-center gap-2 mb-3 text-primary/60 text-xs font-bold uppercase tracking-widest">
+                      <BookText className="w-4 h-4" /> Personal Reflection
+                    </div>
+                    <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap italic">
+                      {reflection}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-muted-foreground italic font-light">
+                      No journal entry written for this day.
+                    </p>
+                  </div>
+                )
+              ) : (
+                // Monthly View Mode: Show photo and caption, NO reflection
                 <>
                   <div className="flex flex-col items-center gap-4">
                     {mood && (
@@ -271,32 +294,12 @@ export function MemoryModal({
                         "{caption || "A beautiful day in time..."}"
                       </p>
                     </div>
-
-                    {reflection && (
-                      <div className="w-full mt-4 p-6 bg-primary/5 rounded-2xl border border-primary/10 animate-fade-in">
-                        <div className="flex items-center gap-2 mb-3 text-primary/60 text-xs font-bold uppercase tracking-widest">
-                          <BookText className="w-4 h-4" /> Personal Reflection
-                        </div>
-                        <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap italic">
-                          {reflection}
-                        </p>
-                      </div>
-                    )}
                   </div>
                 </>
-              ) : (
-                <div className="text-center space-y-4 py-8">
-                  <Heart className="w-12 h-12 text-primary/20 mx-auto animate-pulse" />
-                  <p className="text-muted-foreground italic font-light">
-                    This day is still a blank page in your love story.
-                  </p>
-                  <p className="text-xs text-primary/60 uppercase tracking-widest">
-                    Switch to Edit Mode to add a memory or reflection
-                  </p>
-                </div>
               )}
             </div>
           ) : (
+            // Edit Mode: Show EVERYTHING
             <>
               <div className="space-y-2">
                 <Label className="text-muted-foreground flex items-center gap-2 text-xs uppercase tracking-wider">
