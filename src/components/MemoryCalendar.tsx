@@ -274,8 +274,20 @@ export function MemoryCalendar() {
       if (currentStreak > maxStreak) maxStreak = currentStreak;
     }
     if (maxStreak >= 3) {
-      insights.push({ title: "Record Keeper", description: `Your longest consistency streak is ${maxStreak} days!`, icon: Trophy, color: "text-primary" });
+      insights.push({ title: "Record Keeper", description: `Your longest consistency streak is ${maxStreak} days! Keep writing your journey.`, icon: Trophy, color: "text-primary" });
     }
+    
+    // Add stability insight
+    if (memoriesList.length > 5) {
+      const moodsCount: Record<string, number> = {};
+      memoriesList.forEach(m => { if(m.mood) moodsCount[m.mood] = (moodsCount[m.mood] || 0) + 1; });
+      const values = Object.values(moodsCount);
+      const max = Math.max(...values);
+      if (max > memoriesList.length * 0.6) {
+        insights.push({ title: "Emotional Anchor", description: "You've been remarkably steady lately. Your emotional baseline is very strong.", icon: Activity, color: "text-blue-500" });
+      }
+    }
+
     return insights.length > 0 ? insights : null;
   }, [memoriesList]);
 
@@ -299,8 +311,9 @@ export function MemoryCalendar() {
       return topMonth ? { month: topMonth, count: maxCount } : null;
     };
     const happiest = getTopMonthForEmoji('😊');
+    const mostLoving = getTopMonthForEmoji('😍');
     const summary = happiest ? `You were happiest in ${happiest.month} 💖` : `You've captured ${yearMemories.length} memories this year ✨`;
-    return { year, totalMemories: yearMemories.length, happiest, summary };
+    return { year, totalMemories: yearMemories.length, happiest, mostLoving, summary };
   }, [memoriesList, currentDate]);
 
   const timelineMemories = React.useMemo(() => {
@@ -556,6 +569,64 @@ export function MemoryCalendar() {
                 ))}
               </div>
             </Card>
+          </div>
+        )}
+
+        {view === 'yearly-report' && yearlyReport && (
+          <div className="space-y-8 max-w-4xl mx-auto">
+            <div className="text-center bg-white/60 dark:bg-black/40 backdrop-blur-md p-10 rounded-[3rem] border-none shadow-xl space-y-4">
+              <Award className="w-16 h-16 text-primary mx-auto mb-2" />
+              <h2 className="text-4xl font-headline text-primary">{yearlyReport.year} Year in Review</h2>
+              <p className="text-xl italic text-primary/80">{yearlyReport.summary}</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              <Card className="p-8 bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] text-center space-y-4">
+                <Heart className="w-8 h-8 text-primary mx-auto" />
+                <h3 className="font-headline text-xl">Most Passionate</h3>
+                <p className="text-3xl font-bold text-primary">{yearlyReport.mostLoving?.month || "N/A"}</p>
+                <p className="text-sm text-muted-foreground">{yearlyReport.mostLoving?.count || 0} loving moments 😍</p>
+              </Card>
+              <Card className="p-8 bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] text-center space-y-4">
+                <Sun className="w-8 h-8 text-amber-500 mx-auto" />
+                <h3 className="font-headline text-xl">Happiest Month</h3>
+                <p className="text-3xl font-bold text-primary">{yearlyReport.happiest?.month || "N/A"}</p>
+                <p className="text-sm text-muted-foreground">{yearlyReport.happiest?.count || 0} bright days 😊</p>
+              </Card>
+              <Card className="p-8 bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] text-center space-y-4">
+                <Camera className="w-8 h-8 text-accent mx-auto" />
+                <h3 className="font-headline text-xl">Total Memories</h3>
+                <p className="text-3xl font-bold text-primary">{yearlyReport.totalMemories}</p>
+                <p className="text-sm text-muted-foreground">Moments captured in {yearlyReport.year}</p>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {view === 'insights' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+            {smartInsights?.map((insight, idx) => (
+              <Card key={idx} className="p-8 flex items-start gap-6 bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] border-none shadow-xl animate-fade-in" style={{ animationDelay: `${idx * 150}ms` }}>
+                <div className={cn("p-4 rounded-2xl bg-white/50 dark:bg-white/5 flex-shrink-0", insight.color)}>
+                  <insight.icon className="w-8 h-8" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-2xl font-headline text-primary">{insight.title}</h3>
+                  <p className="text-muted-foreground leading-relaxed">{insight.description}</p>
+                </div>
+              </Card>
+            ))}
+            {!smartInsights && (
+              <Card className="md:col-span-2 p-16 text-center bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[3rem] border-none shadow-xl flex flex-col items-center justify-center space-y-6">
+                <div className="relative">
+                  <Lightbulb className="w-16 h-16 text-primary/10" />
+                  <Sparkles className="w-8 h-8 text-primary absolute -top-2 -right-2 animate-pulse" />
+                </div>
+                <div className="max-w-md">
+                  <h3 className="text-2xl font-headline text-primary mb-2">Analyzing your patterns...</h3>
+                  <p className="text-muted-foreground italic font-light">Keep writing your diary to unlock deeper emotional insights. We need a few more entries to find your magic moments. 💖</p>
+                </div>
+              </Card>
+            )}
           </div>
         )}
 
