@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -7,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { ImagePlus, Trash2, Smile, Heart, Check, X, Crop as CropIcon } from 'lucide-react';
+import { ImagePlus, Trash2, Smile, Heart, Check, X, Crop as CropIcon, Sparkles } from 'lucide-react';
 import { Memory } from '@/lib/types';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -26,6 +25,40 @@ interface MemoryModalProps {
 
 const MOODS = ['😊', '😢', '😍', '😴', '😡'];
 
+const SUGGESTIONS_MAP: Record<string, string[]> = {
+  '😊': [
+    "A day filled with sunshine and laughter.",
+    "Finding beauty in the simplest moments.",
+    "Heart full of joy and a soul that's light."
+  ],
+  '😢': [
+    "Sometimes the heart needs to rain to grow.",
+    "A quiet moment of reflection and grace.",
+    "Honoring the depth of my feelings today."
+  ],
+  '😍': [
+    "Lost in a dream where love is the only language.",
+    "Every beat of my heart speaks your name.",
+    "Cherishing the magic we create together."
+  ],
+  '😴': [
+    "Resting the soul to dream even bigger.",
+    "A peaceful pause in a busy world.",
+    "Gentle quietness is its own kind of power."
+  ],
+  '😡': [
+    "Transforming fire into a force for growth.",
+    "Finding my strength in the heat of the moment.",
+    "Acknowledging the storm before the calm."
+  ]
+};
+
+const DEFAULT_SUGGESTIONS = [
+  "Capturing a moment that will last forever.",
+  "Just a beautiful day in our story.",
+  "Grateful for this time together."
+];
+
 export function MemoryModal({ 
   isOpen, 
   onClose, 
@@ -39,6 +72,8 @@ export function MemoryModal({
   const [imageData, setImageData] = useState('');
   const [preview, setPreview] = useState('');
   const [mood, setMood] = useState<string | undefined>(undefined);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [isAnimatingSuggestions, setIsAnimatingSuggestions] = useState(false);
 
   // Cropper State
   const [isCropping, setIsCropping] = useState(false);
@@ -62,6 +97,17 @@ export function MemoryModal({
     setIsCropping(false);
     setTempImage(null);
   }, [existingMemory, isOpen]);
+
+  useEffect(() => {
+    if (mood) {
+      setIsAnimatingSuggestions(true);
+      setSuggestions(SUGGESTIONS_MAP[mood] || DEFAULT_SUGGESTIONS);
+      const timer = setTimeout(() => setIsAnimatingSuggestions(false), 500);
+      return () => clearTimeout(timer);
+    } else {
+      setSuggestions([]);
+    }
+  }, [mood]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -111,6 +157,10 @@ export function MemoryModal({
     }
   };
 
+  const handleApplySuggestion = (text: string) => {
+    setCaption(text);
+  };
+
   if (!date) return null;
 
   const formattedDate = format(parseISO(date), 'MMMM do, yyyy');
@@ -118,7 +168,7 @@ export function MemoryModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={cn(
-        "sm:max-w-[500px] w-[95vw] rounded-[2rem] border-none shadow-2xl bg-white/95 backdrop-blur-md transition-all duration-300 max-h-[95vh] overflow-y-auto p-0",
+        "sm:max-w-[500px] w-[95vw] rounded-[2rem] border-none shadow-2xl bg-white/95 dark:bg-black/95 backdrop-blur-md transition-all duration-300 max-h-[95vh] overflow-y-auto p-0",
         isCropping && "sm:max-w-[600px]"
       )}>
         <DialogHeader className="p-6 pb-2">
@@ -289,16 +339,40 @@ export function MemoryModal({
                 </div>
               </div>
 
-              <div className="space-y-2 pb-2">
-                <Label htmlFor="caption" className="text-muted-foreground text-xs uppercase tracking-wider">Short Caption</Label>
-                <Textarea
-                  id="caption"
-                  placeholder="What made this day special?"
-                  className="resize-none rounded-2xl focus-visible:ring-primary/50 border-primary/10 min-h-[100px]"
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  maxLength={100}
-                />
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="caption" className="text-muted-foreground text-xs uppercase tracking-wider">Short Caption</Label>
+                  <Textarea
+                    id="caption"
+                    placeholder="What made this day special?"
+                    className="resize-none rounded-2xl focus-visible:ring-primary/50 border-primary/10 min-h-[80px]"
+                    value={caption}
+                    onChange={(e) => setCaption(e.target.value)}
+                    maxLength={100}
+                  />
+                </div>
+
+                {suggestions.length > 0 && (
+                  <div className={cn(
+                    "space-y-2 transition-all duration-500",
+                    isAnimatingSuggestions ? "opacity-0 translate-y-4" : "opacity-100 translate-y-0"
+                  )}>
+                    <Label className="text-primary/60 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] font-bold">
+                      <Sparkles className="w-3 h-3" /> Magic Suggestions
+                    </Label>
+                    <div className="flex flex-col gap-2">
+                      {suggestions.map((s, i) => (
+                        <button
+                          key={i}
+                          onClick={() => handleApplySuggestion(s)}
+                          className="text-left text-xs p-3 rounded-xl bg-primary/5 hover:bg-primary/10 border border-primary/10 text-primary/80 transition-all hover:pl-4 active:scale-[0.98]"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}
