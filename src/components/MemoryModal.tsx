@@ -4,10 +4,9 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { ImagePlus, Trash2, X } from 'lucide-react';
+import { ImagePlus, Trash2 } from 'lucide-react';
 import { Memory } from '@/lib/types';
 import { format, parseISO } from 'date-fns';
 
@@ -16,23 +15,23 @@ interface MemoryModalProps {
   onClose: () => void;
   date: string | null;
   existingMemory?: Memory;
-  onSave: (memory: Memory) => void;
+  onSave: (memory: Omit<Memory, 'ownerId'>) => void;
   onDelete: (date: string) => void;
 }
 
 export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onDelete }: MemoryModalProps) {
   const [caption, setCaption] = useState('');
-  const [image, setImage] = useState('');
+  const [imageData, setImageData] = useState('');
   const [preview, setPreview] = useState('');
 
   useEffect(() => {
     if (existingMemory) {
       setCaption(existingMemory.caption);
-      setImage(existingMemory.image);
-      setPreview(existingMemory.image);
+      setImageData(existingMemory.imageData);
+      setPreview(existingMemory.imageData);
     } else {
       setCaption('');
-      setImage('');
+      setImageData('');
       setPreview('');
     }
   }, [existingMemory, isOpen]);
@@ -43,7 +42,7 @@ export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onD
       const reader = new FileReader();
       reader.onloadend = () => {
         const result = reader.result as string;
-        setImage(result);
+        setImageData(result);
         setPreview(result);
       };
       reader.readAsDataURL(file);
@@ -52,7 +51,7 @@ export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onD
 
   const handleSave = () => {
     if (date) {
-      onSave({ date, caption, image });
+      onSave({ date, caption, imageData });
       onClose();
     }
   };

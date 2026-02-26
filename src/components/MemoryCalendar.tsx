@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   format, 
   addMonths, 
@@ -12,58 +12,100 @@ import {
   endOfWeek, 
   eachDayOfInterval, 
   isSameMonth, 
-  isSameDay,
-  parseISO
+  isSameDay
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Memories, Memory } from '@/lib/types';
+import { Memory } from '@/lib/types';
 import { MemoryModal } from './MemoryModal';
 import { cn } from '@/lib/utils';
+import { 
+  useUser, 
+  useFirestore, 
+  useCollection, 
+  useMemoFirebase,
+  initiateAnonymousSignIn,
+  deleteDocumentNonBlocking,
+  setDocumentNonBlocking
+} from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 export function MemoryCalendar() {
+  const { user, isUserLoading, auth } = useUser();
+  const firestore = useFirestore();
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [memories, setMemories] = useState<Memories>({});
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Load memories from localStorage
-  useEffect(() => {
-    const stored = localStorage.getItem('memory_calendar_data');
-    if (stored) {
-      try {
-        setMemories(JSON.parse(stored));
-      } catch (e) {
-        console.error("Failed to parse memories", e);
-      }
-    }
-  }, []);
+  // Memoize the memories query for the current user
+  const memoriesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, 'users', user.uid, 'memories');
+  }, [firestore, user?.uid]);
 
-  // Save memories to localStorage
-  const saveToStorage = (updatedMemories: Memories) => {
-    setMemories(updatedMemories);
-    localStorage.setItem('memory_calendar_data', JSON.stringify(updatedMemories));
-  };
+  const { data: memoriesList, isLoading: isMemoriesLoading } = useCollection<Memory>(memoriesQuery);
+
+  // Transform list to map for easy lookup
+  const memories = React.useMemo(() => {
+    const map: Record<string, Memory> = {};
+    memoriesList?.forEach(m => {
+      map[m.date] = m;
+    });
+    return map;
+  }, [memoriesList]);
 
   const handlePrevMonth = () => setCurrentDate(subMonths(currentDate, 1));
   const handleNextMonth = () => setCurrentDate(addMonths(currentDate, 1));
 
   const handleDateClick = (date: Date) => {
+    if (!user) {
+      initiateAnonymousSignIn(auth!);
+      return;
+    }
     setSelectedDate(format(date, 'yyyy-MM-dd'));
     setIsModalOpen(true);
   };
 
-  const onSaveMemory = (memory: Memory) => {
-    const updated = { ...memories, [memory.date]: memory };
-    saveToStorage(updated);
+  const onSaveMemory = (memoryData: Omit<Memory, 'ownerId'>) => {
+    if (!user || !firestore) return;
+    const memoryRef = doc(firestore, 'users', user.uid, 'memories', memoryData.date);
+    setDocumentNonBlocking(memoryRef, { ...memoryData, ownerId: user.uid }, { merge: true });
   };
 
   const onDeleteMemory = (date: string) => {
-    const updated = { ...memories };
-    delete updated[date];
-    saveToStorage(updated);
+    if (!user || !firestore) return;
+    const memoryRef = doc(firestore, 'users', user.uid, 'memories', date);
+    deleteDocumentNonBlocking(memoryRef);
   };
+
+  if (isUserLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
+        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+        <p className="text-muted-foreground animate-pulse">Waking up your memories...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[80vh] px-4 text-center">
+        <Heart className="w-16 h-16 text-primary mb-6 animate-bounce" />
+        <h2 className="text-3xl font-headline text-primary mb-4">Your Private Memory Sanctuary</h2>
+        <p className="text-muted-foreground max-w-md mb-8">
+          Start your romantic journey today. Every photo you save is private to you and stored safely in our cloud.
+        </p>
+        <Button 
+          size="lg" 
+          onClick={() => initiateAnonymousSignIn(auth!)}
+          className="rounded-full px-12 py-6 text-lg shadow-lg hover:shadow-xl transition-all"
+        >
+          Begin My Calendar
+        </Button>
+      </div>
+    );
+  }
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(monthStart);
@@ -110,7 +152,12 @@ export function MemoryCalendar() {
         </div>
       </header>
 
-      <Card className="overflow-hidden border-none shadow-xl bg-white/60 backdrop-blur-md rounded-3xl">
+      <Card className="relative overflow-hidden border-none shadow-xl bg-white/60 backdrop-blur-md rounded-3xl min-h-[400px]">
+        {isMemoriesLoading && (
+          <div className="absolute inset-0 z-50 bg-white/40 backdrop-blur-[1px] flex items-center justify-center">
+             <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          </div>
+        )}
         <div className="calendar-grid border-b border-primary/5">
           {weekDays.map(day => (
             <div key={day} className="py-4 text-center text-sm font-semibold text-primary/60 tracking-wider uppercase">
@@ -148,9 +195,9 @@ export function MemoryCalendar() {
 
                 {memory && (
                   <div className="absolute inset-0 z-0 animate-fade-in">
-                    {memory.image && (
+                    {memory.imageData && (
                       <img 
-                        src={memory.image} 
+                        src={memory.imageData} 
                         alt="" 
                         className="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
                       />

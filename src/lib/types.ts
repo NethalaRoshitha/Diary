@@ -1,8 +1,10 @@
 
 export interface Memory {
+  id?: string;
   date: string; // YYYY-MM-DD
   caption: string;
-  image: string; // Base64 data
+  imageData: string; // Base64 data
+  ownerId: string;
 }
 
 export type Memories = Record<string, Memory>;
