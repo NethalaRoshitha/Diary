@@ -32,9 +32,11 @@ import {
   signOutUser
 } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 export function MemoryCalendar() {
   const { user, isUserLoading, auth, firestore } = useFirebase();
+  const { toast } = useToast();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -113,6 +115,18 @@ export function MemoryCalendar() {
     }
   };
 
+  const handleOpenSlideshow = () => {
+    const hasImages = memoriesList?.some(m => m.imageData);
+    if (!hasImages) {
+      toast({
+        title: "No photos found",
+        description: "Upload some photos to your dates to see them in the slideshow!",
+      });
+      return;
+    }
+    setIsSlideshowOpen(true);
+  };
+
   if (isUserLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
@@ -138,7 +152,7 @@ export function MemoryCalendar() {
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  // Only memories with images for the slideshow
+  // All memories with images for the slideshow
   const memoriesWithImages = memoriesList?.filter(m => m.imageData) || [];
 
   return (
@@ -173,8 +187,17 @@ export function MemoryCalendar() {
         </div>
       </div>
 
-      {/* Top Right Sign Out */}
-      <div className="absolute top-4 right-4 sm:top-8 sm:right-8 z-20">
+      {/* Top Right Actions */}
+      <div className="absolute top-4 right-4 sm:top-8 sm:right-8 z-20 flex gap-2">
+        {memoriesList && memoriesList.length > 0 && (
+          <Button
+            onClick={handleOpenSlideshow}
+            className="rounded-full bg-accent hover:bg-accent/90 text-white shadow-md border border-white/20 transition-all hover:scale-105 h-10 px-5"
+          >
+            <Play className="w-4 h-4 mr-2 fill-white" />
+            <span className="font-medium">Slideshow</span>
+          </Button>
+        )}
         <Button 
           variant="ghost" 
           size="sm" 
@@ -216,16 +239,6 @@ export function MemoryCalendar() {
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
-
-          {memoriesWithImages.length > 0 && (
-            <Button
-              onClick={() => setIsSlideshowOpen(true)}
-              className="rounded-full bg-accent hover:bg-accent/90 text-white shadow-lg border border-white/20 transition-all hover:scale-105"
-            >
-              <Play className="w-4 h-4 mr-2 fill-white" />
-              View Memories
-            </Button>
-          )}
         </div>
       </header>
 
