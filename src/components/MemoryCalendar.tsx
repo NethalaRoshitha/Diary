@@ -14,12 +14,13 @@ import {
   isSameMonth, 
   isSameDay
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, Sparkles, Camera } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, Sparkles, Camera, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Memory } from '@/lib/types';
 import { MemoryModal } from './MemoryModal';
+import { Slideshow } from './Slideshow';
 import { AuthForm } from './AuthForm';
 import { cn } from '@/lib/utils';
 import { 
@@ -37,6 +38,7 @@ export function MemoryCalendar() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSlideshowOpen, setIsSlideshowOpen] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [profileImage, setProfileImage] = useState<string>('');
 
@@ -136,6 +138,9 @@ export function MemoryCalendar() {
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+  // Only memories with images for the slideshow
+  const memoriesWithImages = memoriesList?.filter(m => m.imageData) || [];
+
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative">
       {/* Top Left Greeting with Profile Picture */}
@@ -189,26 +194,38 @@ export function MemoryCalendar() {
           <p className="text-muted-foreground italic font-light">Every romantic moment deserves a place in time.</p>
         </div>
         
-        <div className="flex items-center gap-2 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={handlePrevMonth}
-            className="rounded-full hover:bg-primary/10 text-primary"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <h2 className="text-xl sm:text-2xl font-headline font-semibold text-primary px-4 min-w-[180px] sm:min-w-[220px] text-center">
-            {format(currentDate, 'MMMM yyyy')}
-          </h2>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={handleNextMonth}
-            className="rounded-full hover:bg-primary/10 text-primary"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </Button>
+        <div className="flex flex-col sm:flex-row items-center gap-4">
+          <div className="flex items-center gap-2 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handlePrevMonth}
+              className="rounded-full hover:bg-primary/10 text-primary"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+            <h2 className="text-xl sm:text-2xl font-headline font-semibold text-primary px-4 min-w-[180px] sm:min-w-[220px] text-center">
+              {format(currentDate, 'MMMM yyyy')}
+            </h2>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleNextMonth}
+              className="rounded-full hover:bg-primary/10 text-primary"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
+          </div>
+
+          {memoriesWithImages.length > 0 && (
+            <Button
+              onClick={() => setIsSlideshowOpen(true)}
+              className="rounded-full bg-accent hover:bg-accent/90 text-white shadow-lg border border-white/20 transition-all hover:scale-105"
+            >
+              <Play className="w-4 h-4 mr-2 fill-white" />
+              View Memories
+            </Button>
+          )}
         </div>
       </header>
 
@@ -289,6 +306,12 @@ export function MemoryCalendar() {
         existingMemory={selectedDate ? memories[selectedDate] : undefined}
         onSave={onSaveMemory}
         onDelete={onDeleteMemory}
+      />
+
+      <Slideshow 
+        isOpen={isSlideshowOpen}
+        onClose={() => setIsSlideshowOpen(false)}
+        memories={memoriesWithImages}
       />
 
       <footer className="text-center text-muted-foreground/60 text-sm py-12 font-light tracking-widest uppercase">
