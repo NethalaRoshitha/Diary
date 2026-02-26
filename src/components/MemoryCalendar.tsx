@@ -21,8 +21,7 @@ import { Memory } from '@/lib/types';
 import { MemoryModal } from './MemoryModal';
 import { cn } from '@/lib/utils';
 import { 
-  useUser, 
-  useFirestore, 
+  useFirebase,
   useCollection, 
   useMemoFirebase,
   initiateAnonymousSignIn,
@@ -32,8 +31,8 @@ import {
 import { collection, doc } from 'firebase/firestore';
 
 export function MemoryCalendar() {
-  const { user, isUserLoading, auth } = useUser();
-  const firestore = useFirestore();
+  // useFirebase provides the user state AND the service instances (auth, firestore)
+  const { user, isUserLoading, auth, firestore } = useFirebase();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
