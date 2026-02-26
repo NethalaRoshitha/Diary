@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -10,9 +9,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Heart, Loader2, Sparkles, Mail, Lock, User } from 'lucide-react';
 import { useFirebase, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
 import { updateProfile } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
 
 export function AuthForm() {
   const { auth } = useFirebase();
+  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,26 +24,30 @@ export function AuthForm() {
     if (!email || !password || !name || !auth) return;
     
     setIsLoading(true);
-    try {
-      // We initiate the sign up
-      initiateEmailSignUp(auth, email, password);
-      
-      // Since initiateEmailSignUp is non-blocking in our SDK pattern, 
-      // the auth state change will be picked up by the provider.
-      // We also save the name to localStorage for the greeting as requested.
-      localStorage.setItem('memory_calendar_user_name', name.trim());
-      
-      // Small delay to allow the user to be created before we try to set the display name
-      // This is a bit of a workaround for the non-blocking pattern
-      setTimeout(() => {
-        if (auth.currentUser) {
-          updateProfile(auth.currentUser, { displayName: name.trim() });
+    initiateEmailSignUp(auth, email, password)
+      .then(async (userCredential) => {
+        const user = userCredential.user;
+        await updateProfile(user, { displayName: name.trim() });
+        localStorage.setItem('memory_calendar_user_name', name.trim());
+        // Auth state listener in FirebaseProvider will pick this up
+      })
+      .catch((error: any) => {
+        setIsLoading(false);
+        let message = "Could not create your account.";
+        if (error.code === 'auth/email-already-in-use') {
+          message = "This email is already in use. Try logging in instead.";
+        } else if (error.code === 'auth/weak-password') {
+          message = "Password should be at least 6 characters.";
+        } else if (error.code === 'auth/invalid-email') {
+          message = "Please enter a valid email address.";
         }
-      }, 1000);
-
-    } catch (error) {
-      setIsLoading(false);
-    }
+        
+        toast({
+          variant: "destructive",
+          title: "Registration Failed",
+          description: message,
+        });
+      });
   };
 
   const handleLogin = (e: React.FormEvent) => {
@@ -50,7 +55,20 @@ export function AuthForm() {
     if (!email || !password || !auth) return;
     
     setIsLoading(true);
-    initiateEmailSignIn(auth, email, password);
+    initiateEmailSignIn(auth, email, password)
+      .catch((error: any) => {
+        setIsLoading(false);
+        let message = "Invalid email or password.";
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+          message = "Invalid email or password. Please try again.";
+        }
+        
+        toast({
+          variant: "destructive",
+          title: "Login Failed",
+          description: message,
+        });
+      });
   };
 
   return (
@@ -66,7 +84,7 @@ export function AuthForm() {
 
       <Card className="w-full max-w-md border-none shadow-2xl bg-white/80 backdrop-blur-2xl rounded-[2.5rem] overflow-hidden">
         <CardHeader className="text-center pt-8 pb-2">
-          <CardTitle className="text-2xl font-headline text-primary/80">Welcome Back</CardTitle>
+          <CardTitle className="text-2xl font-headline text-primary/80">Welcome</CardTitle>
           <p className="text-sm text-muted-foreground">Sign in to access your cherished memories.</p>
         </CardHeader>
         
