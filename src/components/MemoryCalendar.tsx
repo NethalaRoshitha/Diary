@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -48,7 +49,8 @@ import {
   Lightbulb,
   Zap,
   CalendarCheck,
-  Trophy
+  Trophy,
+  BookText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -117,6 +119,7 @@ export function MemoryCalendar() {
   const [displayName, setDisplayName] = useState('');
   const [profileImage, setProfileImage] = useState<string>('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [reflectionsMap, setReflectionsMap] = useState<Record<string, boolean>>({});
 
   // App-style routing logic
   useEffect(() => {
@@ -128,7 +131,6 @@ export function MemoryCalendar() {
       }
     };
 
-    // Initial sync
     if (window.location.hash) {
       handleHashChange();
     } else {
@@ -165,16 +167,38 @@ export function MemoryCalendar() {
     }
   };
 
+  // Load reflections status
+  const updateReflectionsStatus = () => {
+    if (!user) return;
+    const status: Record<string, boolean> = {};
+    const monthStart = startOfMonth(currentDate);
+    const monthEnd = endOfMonth(monthStart);
+    const days = eachDayOfInterval({ start: startOfWeek(monthStart), end: endOfWeek(monthEnd) });
+    
+    days.forEach(day => {
+      const dateStr = format(day, 'yyyy-MM-dd');
+      const reflectionKey = `reflection_${user.uid}_${dateStr}`;
+      const reflection = localStorage.getItem(reflectionKey);
+      if (reflection && reflection.trim()) {
+        status[dateStr] = true;
+      }
+    });
+    setReflectionsMap(status);
+  };
+
+  useEffect(() => {
+    updateReflectionsStatus();
+    window.addEventListener('reflection-updated', updateReflectionsStatus);
+    return () => window.removeEventListener('reflection-updated', updateReflectionsStatus);
+  }, [user, currentDate]);
+
   // Hydrate the name and profile image
   useEffect(() => {
     if (user) {
       const name = user.displayName || localStorage.getItem('memory_calendar_user_name') || 'Lovely Soul';
       setDisplayName(name);
-      
       const savedImage = localStorage.getItem('memory_calendar_profile_image');
-      if (savedImage) {
-        setProfileImage(savedImage);
-      }
+      if (savedImage) setProfileImage(savedImage);
     }
   }, [user]);
 
@@ -211,9 +235,7 @@ export function MemoryCalendar() {
 
   const memories = React.useMemo(() => {
     const map: Record<string, Memory> = {};
-    memoriesList?.forEach(m => {
-      map[m.date] = m;
-    });
+    memoriesList?.forEach(m => { map[m.date] = m; });
     return map;
   }, [memoriesList]);
 
@@ -223,11 +245,7 @@ export function MemoryCalendar() {
     const monthMemories = memoriesList.filter(m => m.date.startsWith(currentMonthStr) && m.mood);
     const stats = MOODS_LIST.map(m => {
       const count = monthMemories.filter(mem => mem.mood === m.emoji).length;
-      return {
-        ...m,
-        count,
-        percentage: monthMemories.length > 0 ? (count / monthMemories.length) * 100 : 0
-      };
+      return { ...m, count, percentage: monthMemories.length > 0 ? (count / monthMemories.length) * 100 : 0 };
     });
     const sortedStats = [...stats].sort((a, b) => b.count - a.count);
     const topMood = sortedStats[0].count > 0 ? sortedStats[0] : null;
@@ -338,7 +356,7 @@ export function MemoryCalendar() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-muted-foreground animate-pulse font-headline">Unfolding your memories...</p>
+        <p className="text-muted-foreground animate-pulse font-headline">Unfolding your diary...</p>
       </div>
     );
   }
@@ -398,7 +416,7 @@ export function MemoryCalendar() {
           <SheetContent side="left" className="w-[300px] border-none bg-white/95 dark:bg-black/95 backdrop-blur-xl p-0">
             <div className="h-full flex flex-col">
               <SheetHeader className="p-8 pb-4">
-                <SheetTitle className="text-3xl font-headline text-primary flex items-center gap-2">Memories <Heart className="w-6 h-6 fill-primary" /></SheetTitle>
+                <SheetTitle className="text-3xl font-headline text-primary flex items-center gap-2">My Diary <Heart className="w-6 h-6 fill-primary" /></SheetTitle>
               </SheetHeader>
               <div className="flex-1 px-4 space-y-2 py-4">
                 <NavItem icon={CalendarIcon} label="Present Slide" active={view === 'monthly'} onClick={() => navigateTo('monthly')} />
@@ -434,7 +452,7 @@ export function MemoryCalendar() {
       <header className="flex flex-col items-center gap-6 pt-16 sm:pt-10">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
-            {view === 'timeline' ? 'Our Story' : view === 'yearly-report' ? 'Yearly Report' : view === 'insights' ? 'Smart Insights' : 'Memory Calendar'} <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
+            {view === 'timeline' ? 'My Journey' : view === 'yearly-report' ? 'Yearly Summary' : view === 'insights' ? 'Diary Insights' : 'Emotional Diary'} <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
           </h1>
         </div>
         {(view === 'monthly' || view === 'dashboard') && (
@@ -463,13 +481,23 @@ export function MemoryCalendar() {
               {calendarDays.map((day, idx) => {
                 const dateStr = format(day, 'yyyy-MM-dd');
                 const memory = memories[dateStr];
+                const hasReflection = reflectionsMap[dateStr];
                 const isToday = isSameDay(day, new Date());
                 const isCurrentMonth = isSameMonth(day, monthStart);
                 return (
                   <div key={idx} onClick={() => handleDateClick(day)} className={cn("relative aspect-square sm:aspect-[4/3] p-1 sm:p-2 cursor-pointer transition-all border-r border-b border-primary/5", !isCurrentMonth ? "bg-muted/10 opacity-30" : "hover:bg-primary/5 bg-white/30 dark:bg-white/5")}>
-                    <span className={cn("text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full", isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{format(day, 'd')}</span>
+                    <div className="flex justify-between items-start">
+                      <span className={cn("text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full", isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{format(day, 'd')}</span>
+                      {hasReflection && <BookText className="w-3 h-3 text-primary animate-pulse" />}
+                    </div>
                     {memory?.mood && <span className="absolute top-1 right-1 text-sm">{memory.mood}</span>}
-                    {memory?.imageData && <div className="absolute inset-0 z-0"><img src={memory.imageData} className="w-full h-full object-cover opacity-70" /><div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" /><p className="absolute bottom-1 left-1 right-1 text-[10px] text-white line-clamp-1">{memory.caption}</p></div>}
+                    {memory?.imageData && (
+                      <div className="absolute inset-0 z-0">
+                        <img src={memory.imageData} className="w-full h-full object-cover opacity-70" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                        <p className="absolute bottom-1 left-1 right-1 text-[10px] text-white line-clamp-1">{memory.caption}</p>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -484,7 +512,13 @@ export function MemoryCalendar() {
                 <div className="flex flex-col md:flex-row">
                   {memory.imageData && <div className="md:w-2/5 aspect-video md:aspect-auto"><img src={memory.imageData} className="w-full h-full object-cover" /></div>}
                   <div className="flex-1 p-8 space-y-4">
-                    <div className="flex justify-between items-start"><h3 className="text-2xl font-headline text-primary">{format(parseISO(memory.date), 'MMMM do, yyyy')}</h3><span className="text-4xl">{memory.mood}</span></div>
+                    <div className="flex justify-between items-start">
+                      <h3 className="text-2xl font-headline text-primary">{format(parseISO(memory.date), 'MMMM do, yyyy')}</h3>
+                      <div className="flex items-center gap-2">
+                        {reflectionsMap[memory.date] && <BookText className="w-5 h-5 text-primary/40" />}
+                        <span className="text-4xl">{memory.mood}</span>
+                      </div>
+                    </div>
                     <p className="text-lg italic text-primary/80 font-headline">"{memory.caption}"</p>
                   </div>
                 </div>

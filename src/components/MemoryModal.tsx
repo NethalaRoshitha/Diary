@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -6,12 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { ImagePlus, Trash2, Smile, Heart, Check, X, Crop as CropIcon, Sparkles } from 'lucide-react';
+import { ImagePlus, Trash2, Smile, Heart, Check, X, Crop as CropIcon, Sparkles, BookText } from 'lucide-react';
 import { Memory } from '@/lib/types';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import Cropper from 'react-easy-crop';
 import { getCroppedImg } from '@/lib/crop-utils';
+import { useFirebase } from '@/firebase';
 
 interface MemoryModalProps {
   isOpen: boolean;
@@ -68,10 +70,12 @@ export function MemoryModal({
   onDelete,
   isEditMode 
 }: MemoryModalProps) {
+  const { user } = useFirebase();
   const [caption, setCaption] = useState('');
   const [imageData, setImageData] = useState('');
   const [preview, setPreview] = useState('');
   const [mood, setMood] = useState<string | undefined>(undefined);
+  const [reflection, setReflection] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isAnimatingSuggestions, setIsAnimatingSuggestions] = useState(false);
 
@@ -83,20 +87,28 @@ export function MemoryModal({
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
 
   useEffect(() => {
-    if (existingMemory) {
-      setCaption(existingMemory.caption || '');
-      setImageData(existingMemory.imageData || '');
-      setPreview(existingMemory.imageData || '');
-      setMood(existingMemory.mood);
-    } else {
-      setCaption('');
-      setImageData('');
-      setPreview('');
-      setMood(undefined);
+    if (isOpen && date && user) {
+      if (existingMemory) {
+        setCaption(existingMemory.caption || '');
+        setImageData(existingMemory.imageData || '');
+        setPreview(existingMemory.imageData || '');
+        setMood(existingMemory.mood);
+      } else {
+        setCaption('');
+        setImageData('');
+        setPreview('');
+        setMood(undefined);
+      }
+
+      // Load reflection from localStorage
+      const reflectionKey = `reflection_${user.uid}_${date}`;
+      const savedReflection = localStorage.getItem(reflectionKey);
+      setReflection(savedReflection || '');
+      
+      setIsCropping(false);
+      setTempImage(null);
     }
-    setIsCropping(false);
-    setTempImage(null);
-  }, [existingMemory, isOpen]);
+  }, [existingMemory, isOpen, date, user]);
 
   useEffect(() => {
     if (mood) {
@@ -141,7 +153,7 @@ export function MemoryModal({
   };
 
   const handleSave = () => {
-    if (date) {
+    if (date && user) {
       const memoryToSave: any = { 
         date, 
         caption: caption || "", 
@@ -152,6 +164,17 @@ export function MemoryModal({
         memoryToSave.mood = mood;
       }
       
+      // Save reflection to localStorage
+      const reflectionKey = `reflection_${user.uid}_${date}`;
+      if (reflection.trim()) {
+        localStorage.setItem(reflectionKey, reflection.trim());
+      } else {
+        localStorage.removeItem(reflectionKey);
+      }
+      
+      // Emit a custom event to notify MemoryCalendar to refresh reflection icons
+      window.dispatchEvent(new Event('reflection-updated'));
+
       onSave(memoryToSave);
       onClose();
     }
@@ -168,12 +191,12 @@ export function MemoryModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={cn(
-        "sm:max-w-[500px] w-[95vw] rounded-[2rem] border-none shadow-2xl bg-white/95 dark:bg-black/95 backdrop-blur-md transition-all duration-300 max-h-[95vh] overflow-y-auto p-0",
+        "sm:max-w-[550px] w-[95vw] rounded-[2rem] border-none shadow-2xl bg-white/95 dark:bg-black/95 backdrop-blur-md transition-all duration-300 max-h-[90vh] overflow-y-auto p-0",
         isCropping && "sm:max-w-[600px]"
       )}>
         <DialogHeader className="p-6 pb-2">
           <DialogTitle className="text-2xl font-headline text-primary text-center">
-            {isCropping ? "Perfect Your Photo" : (isEditMode ? "Edit Memory" : "Cherished Moment")}
+            {isCropping ? "Perfect Your Photo" : (isEditMode ? "Diary Entry" : "Cherished Moment")}
           </DialogTitle>
           <p className="text-center text-muted-foreground font-light">{formattedDate}</p>
         </DialogHeader>
@@ -226,29 +249,38 @@ export function MemoryModal({
               </div>
             </div>
           ) : !isEditMode ? (
-            <div className="space-y-6 animate-fade-in min-h-[150px] flex flex-col justify-center">
-              {existingMemory ? (
+            <div className="space-y-6 animate-fade-in min-h-[150px] flex flex-col">
+              {existingMemory || reflection ? (
                 <>
-                  {mood && (
-                    <div className="text-5xl text-center animate-bounce mb-2">
-                      {mood}
-                    </div>
-                  )}
-                  
-                  {preview ? (
-                    <div className="relative aspect-[4/3] rounded-2xl overflow-hidden shadow-xl border border-primary/5">
-                      <img src={preview} alt="" className="w-full h-full object-cover" />
-                    </div>
-                  ) : (
-                    <div className="p-8 text-center bg-primary/5 rounded-2xl border border-dashed border-primary/10">
-                      <p className="text-muted-foreground italic">No photo shared for this day yet.</p>
-                    </div>
-                  )}
+                  <div className="flex flex-col items-center gap-4">
+                    {mood && (
+                      <div className="text-5xl text-center animate-bounce">
+                        {mood}
+                      </div>
+                    )}
+                    
+                    {preview && (
+                      <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-xl border border-primary/5">
+                        <img src={preview} alt="" className="w-full h-full object-cover" />
+                      </div>
+                    )}
 
-                  <div className="text-center px-4 pt-2">
-                    <p className="text-xl font-headline italic text-primary/80 leading-relaxed break-words">
-                      "{caption || "A beautiful day in time..."}"
-                    </p>
+                    <div className="text-center px-4 pt-2">
+                      <p className="text-xl font-headline italic text-primary/80 leading-relaxed break-words">
+                        "{caption || "A beautiful day in time..."}"
+                      </p>
+                    </div>
+
+                    {reflection && (
+                      <div className="w-full mt-4 p-6 bg-primary/5 rounded-2xl border border-primary/10 animate-fade-in">
+                        <div className="flex items-center gap-2 mb-3 text-primary/60 text-xs font-bold uppercase tracking-widest">
+                          <BookText className="w-4 h-4" /> Personal Reflection
+                        </div>
+                        <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap italic">
+                          {reflection}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </>
               ) : (
@@ -258,7 +290,7 @@ export function MemoryModal({
                     This day is still a blank page in your love story.
                   </p>
                   <p className="text-xs text-primary/60 uppercase tracking-widest">
-                    Switch to Edit Mode to add a memory
+                    Switch to Edit Mode to add a memory or reflection
                   </p>
                 </div>
               )}
@@ -342,10 +374,10 @@ export function MemoryModal({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="caption" className="text-muted-foreground text-xs uppercase tracking-wider">Short Caption</Label>
-                  <Textarea
+                  <Input
                     id="caption"
                     placeholder="What made this day special?"
-                    className="resize-none rounded-2xl focus-visible:ring-primary/50 border-primary/10 min-h-[80px]"
+                    className="rounded-xl focus-visible:ring-primary/50 border-primary/10 h-12"
                     value={caption}
                     onChange={(e) => setCaption(e.target.value)}
                     maxLength={100}
@@ -373,6 +405,20 @@ export function MemoryModal({
                     </div>
                   </div>
                 )}
+
+                <div className="space-y-2 pt-4 border-t border-primary/5">
+                  <Label htmlFor="reflection" className="text-muted-foreground flex items-center gap-2 text-xs uppercase tracking-wider">
+                    <BookText className="w-4 h-4" /> Daily Reflection (Diary)
+                  </Label>
+                  <Textarea
+                    id="reflection"
+                    placeholder="Write your heart out... How did you truly feel today?"
+                    className="resize-none rounded-2xl focus-visible:ring-primary/50 border-primary/10 min-h-[150px] italic leading-relaxed"
+                    value={reflection}
+                    onChange={(e) => setReflection(e.target.value)}
+                  />
+                  <p className="text-[10px] text-primary/40 italic">Reflections are saved privately on your device.</p>
+                </div>
               </div>
             </>
           )}
@@ -380,17 +426,21 @@ export function MemoryModal({
 
         {!isCropping && (
           <DialogFooter className="flex flex-row sm:justify-between items-center gap-2 p-6 pt-2 border-t border-primary/5 bg-white/50 sticky bottom-0">
-            {isEditMode && existingMemory ? (
+            {isEditMode && (existingMemory || reflection) ? (
               <Button 
                 variant="ghost" 
                 className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full h-10 px-3 sm:px-4"
                 onClick={() => {
-                  onDelete(date);
-                  onClose();
+                  if (date && user) {
+                    onDelete(date);
+                    localStorage.removeItem(`reflection_${user.uid}_${date}`);
+                    window.dispatchEvent(new Event('reflection-updated'));
+                    onClose();
+                  }
                 }}
               >
                 <Trash2 className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">Delete</span>
+                <span className="hidden sm:inline">Delete All</span>
               </Button>
             ) : <div />}
             <div className="flex gap-2 ml-auto">
@@ -402,7 +452,7 @@ export function MemoryModal({
                   onClick={handleSave} 
                   className="rounded-full bg-primary hover:bg-primary/90 h-10 px-4 sm:px-6 shadow-lg shadow-primary/20"
                 >
-                  Save Memory
+                  Save Entry
                 </Button>
               )}
             </div>
