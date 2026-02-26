@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   format, 
   addMonths, 
@@ -14,7 +14,7 @@ import {
   isSameMonth, 
   isSameDay
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, User as UserIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, User as UserIcon, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Memory } from '@/lib/types';
@@ -36,6 +36,15 @@ export function MemoryCalendar() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [displayName, setDisplayName] = useState('');
+
+  // Hydrate the name from localStorage
+  useEffect(() => {
+    const savedName = localStorage.getItem('memory_calendar_user_name');
+    if (savedName) {
+      setDisplayName(savedName);
+    }
+  }, [user]);
 
   // Memoize the memories query for the current user
   const memoriesQuery = useMemoFirebase(() => {
@@ -45,7 +54,6 @@ export function MemoryCalendar() {
 
   const { data: memoriesList, isLoading: isMemoriesLoading } = useCollection<Memory>(memoriesQuery);
 
-  // Transform list to map for easy lookup
   const memories = React.useMemo(() => {
     const map: Record<string, Memory> = {};
     memoriesList?.forEach(m => {
@@ -76,6 +84,8 @@ export function MemoryCalendar() {
   };
 
   const handleSignOut = () => {
+    // Clear the stored name as requested
+    localStorage.removeItem('memory_calendar_user_name');
     if (auth) {
       signOutUser(auth);
     }
@@ -90,6 +100,7 @@ export function MemoryCalendar() {
     );
   }
 
+  // If no user is logged in, show the redesigned AuthForm (Sign In Page)
   if (!user) {
     return <AuthForm />;
   }
@@ -105,14 +116,15 @@ export function MemoryCalendar() {
   });
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const userName = user.displayName || user.email?.split('@')[0] || 'Friend';
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative">
-      {/* Top Left Username Section */}
-      <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex items-center gap-2 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full border border-primary/10 shadow-sm z-20">
-        <UserIcon className="w-4 h-4 text-primary/70" />
-        <span className="font-headline text-sm text-primary/70 font-medium">{userName}</span>
+      {/* Top Left Greeting Section */}
+      <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex items-center gap-2 bg-white/40 backdrop-blur-md px-5 py-2.5 rounded-full border border-primary/10 shadow-sm z-20">
+        <Sparkles className="w-4 h-4 text-primary animate-pulse" />
+        <span className="font-headline text-base text-primary font-medium tracking-wide">
+          Hello, {displayName || 'Lovely Soul'} 💖
+        </span>
       </div>
 
       {/* Top Right Sign Out Section */}
@@ -121,14 +133,14 @@ export function MemoryCalendar() {
           variant="ghost" 
           size="sm" 
           onClick={handleSignOut}
-          className="bg-white/40 backdrop-blur-md rounded-full border border-primary/10 shadow-sm text-muted-foreground hover:text-destructive transition-colors h-9 px-4"
+          className="bg-white/40 backdrop-blur-md rounded-full border border-primary/10 shadow-sm text-muted-foreground hover:text-destructive hover:bg-destructive/5 transition-all h-10 px-5"
         >
           <LogOut className="w-4 h-4 mr-2" />
-          <span>Sign Out</span>
+          <span className="font-medium">Logout</span>
         </Button>
       </div>
 
-      <header className="flex flex-col items-center gap-6 pt-16 sm:pt-4">
+      <header className="flex flex-col items-center gap-6 pt-20 sm:pt-8">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
             Memory Calendar <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
@@ -159,7 +171,7 @@ export function MemoryCalendar() {
         </div>
       </header>
 
-      <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 backdrop-blur-md rounded-[2rem] min-h-[400px]">
+      <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 backdrop-blur-md rounded-[2.5rem] min-h-[400px]">
         {isMemoriesLoading && (
           <div className="absolute inset-0 z-50 bg-white/40 backdrop-blur-[1px] flex items-center justify-center">
              <Loader2 className="w-8 h-8 animate-spin text-primary" />
