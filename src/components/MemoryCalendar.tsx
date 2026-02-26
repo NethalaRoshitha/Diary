@@ -16,7 +16,10 @@ import {
   startOfYear,
   endOfYear,
   eachMonthOfInterval,
-  parseISO
+  parseISO,
+  getDay,
+  isWeekend,
+  differenceInDays
 } from 'date-fns';
 import { 
   ChevronLeft, 
@@ -42,7 +45,11 @@ import {
   Award,
   Star,
   Flame,
-  Activity
+  Activity,
+  Lightbulb,
+  Zap,
+  CalendarCheck,
+  Trophy
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -68,7 +75,7 @@ import { collection, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile } from 'firebase/auth';
 
-type ViewType = 'monthly' | 'yearly' | 'profile' | 'dashboard' | 'timeline' | 'yearly-report';
+type ViewType = 'monthly' | 'yearly' | 'profile' | 'dashboard' | 'timeline' | 'yearly-report' | 'insights';
 
 const MOODS_LIST = [
   { emoji: '😊', name: 'Happy' },
@@ -191,6 +198,89 @@ export function MemoryCalendar() {
       topMood,
     };
   }, [memoriesList, currentDate]);
+
+  // Smart Insights Logic
+  const smartInsights = React.useMemo(() => {
+    if (!memoriesList || memoriesList.length === 0) return null;
+
+    const insights = [];
+
+    // 1. Weekend Happiness Check
+    const weekendMoods = memoriesList.filter(m => isWeekend(parseISO(m.date)));
+    const weekdayMoods = memoriesList.filter(m => !isWeekend(parseISO(m.date)));
+    
+    const positiveMoods = ['😊', '😍'];
+    const weekendPositiveCount = weekendMoods.filter(m => m.mood && positiveMoods.includes(m.mood)).length;
+    const weekdayPositiveCount = weekdayMoods.filter(m => m.mood && positiveMoods.includes(m.mood)).length;
+
+    const weekendHappinessRate = weekendMoods.length > 0 ? weekendPositiveCount / weekendMoods.length : 0;
+    const weekdayHappinessRate = weekdayMoods.length > 0 ? weekdayPositiveCount / weekdayMoods.length : 0;
+
+    if (weekendHappinessRate > weekdayHappinessRate && weekendMoods.length > 2) {
+      insights.push({
+        title: "Weekend Bliss",
+        description: "You tend to feel much happier on weekends. Make sure to plan extra special self-care during your off days!",
+        icon: Sun,
+        color: "text-amber-500"
+      });
+    }
+
+    // 2. Consistency Streak
+    const sortedDates = memoriesList.map(m => parseISO(m.date)).sort((a, b) => a.getTime() - b.getTime());
+    let maxStreak = 0;
+    let currentStreak = 0;
+    for (let i = 0; i < sortedDates.length; i++) {
+      if (i > 0 && differenceInDays(sortedDates[i], sortedDates[i-1]) === 1) {
+        currentStreak++;
+      } else {
+        currentStreak = 1;
+      }
+      if (currentStreak > maxStreak) maxStreak = currentStreak;
+    }
+
+    if (maxStreak >= 3) {
+      insights.push({
+        title: "Record Keeper",
+        description: `Your longest consistency streak is ${maxStreak} days. Your dedication to capturing moments is truly inspiring!`,
+        icon: Trophy,
+        color: "text-primary"
+      });
+    }
+
+    // 3. Seasonal/Holiday Activity
+    const romanticSeason = memoriesList.filter(m => m.date.includes('-02-'));
+    if (romanticSeason.length > 5) {
+      insights.push({
+        title: "Seasonal Romantic",
+        description: "February is your most active month for creating memories. You truly embrace the season of love.",
+        icon: Heart,
+        color: "text-rose-500"
+      });
+    }
+
+    // 4. Mood Stability
+    const uniqueMoods = new Set(memoriesList.map(m => m.mood).filter(Boolean)).size;
+    if (uniqueMoods <= 2 && memoriesList.length > 10) {
+      insights.push({
+        title: "Emotional Anchor",
+        description: "Your moods have been incredibly stable lately. You have a very grounded and peaceful presence.",
+        icon: Activity,
+        color: "text-emerald-500"
+      });
+    }
+
+    // Fallback insight if none generated
+    if (insights.length === 0) {
+      insights.push({
+        title: "Beginning the Journey",
+        description: "Keep recording your moods and moments. As you add more memories, I'll uncover your unique patterns!",
+        icon: Sparkles,
+        color: "text-accent"
+      });
+    }
+
+    return insights;
+  }, [memoriesList]);
 
   // Yearly Mood Report Analytics
   const yearlyReport = React.useMemo(() => {
@@ -445,6 +535,12 @@ export function MemoryCalendar() {
                   onClick={() => setView('yearly-report')} 
                 />
                 <NavItem 
+                  icon={Lightbulb} 
+                  label="Smart Insights" 
+                  active={view === 'insights'} 
+                  onClick={() => setView('insights')} 
+                />
+                <NavItem 
                   icon={BarChart3} 
                   label="Mood Dashboard" 
                   active={view === 'dashboard'} 
@@ -475,7 +571,7 @@ export function MemoryCalendar() {
         </Sheet>
 
         {/* Dynamic Greeting Text */}
-        {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'dashboard' || view === 'yearly-report') && (
+        {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'dashboard' || view === 'yearly-report' || view === 'insights') && (
           <div className="bg-white/40 dark:bg-black/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
             <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2 whitespace-nowrap">
               Hello, {displayName} 💖
@@ -495,7 +591,7 @@ export function MemoryCalendar() {
           {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </Button>
 
-        {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'yearly-report') && (
+        {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'yearly-report' || view === 'insights') && (
           <>
             <Button
               onClick={() => setIsEditMode(!isEditMode)}
@@ -526,7 +622,7 @@ export function MemoryCalendar() {
       <header className="flex flex-col items-center gap-6 pt-16 sm:pt-10">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
-            {view === 'timeline' ? 'Our Story' : view === 'yearly-report' ? 'Yearly Report' : 'Memory Calendar'} <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
+            {view === 'timeline' ? 'Our Story' : view === 'yearly-report' ? 'Yearly Report' : view === 'insights' ? 'Smart Insights' : 'Memory Calendar'} <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
           </h1>
           <p className="text-muted-foreground italic font-light">Every romantic moment deserves a place in time.</p>
         </div>
@@ -878,6 +974,57 @@ export function MemoryCalendar() {
                 <p className="text-muted-foreground mt-2">Start adding memories to see your yearly reflection!</p>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Smart Insights View Container */}
+        {view === 'insights' && (
+          <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
+            <Card className="border-none shadow-2xl bg-white/60 dark:bg-black/40 backdrop-blur-lg rounded-[2.5rem] p-8 text-center space-y-4">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto text-primary animate-pulse">
+                <Zap className="w-8 h-8" />
+              </div>
+              <h2 className="text-3xl font-headline text-primary">Life Pulse Insights</h2>
+              <p className="text-muted-foreground italic max-w-lg mx-auto">
+                Discover the hidden rhythms of your life. We analyze your recorded moments to show you how you're truly living.
+              </p>
+            </Card>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {smartInsights ? smartInsights.map((insight, idx) => (
+                <Card 
+                  key={idx} 
+                  className="border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] p-6 hover:scale-105 transition-all duration-300 group"
+                  style={{ animationDelay: `${idx * 150}ms` }}
+                >
+                  <div className="flex gap-4 items-start">
+                    <div className={cn("p-3 rounded-2xl bg-white/50 dark:bg-white/5 shadow-sm group-hover:scale-110 transition-transform", insight.color)}>
+                      <insight.icon className="w-6 h-6" />
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-xl font-headline text-primary">{insight.title}</h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{insight.description}</p>
+                    </div>
+                  </div>
+                </Card>
+              )) : (
+                <div className="col-span-2 text-center py-20 bg-white/40 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] border border-dashed border-primary/20">
+                  <Lightbulb className="w-16 h-16 text-primary/10 mx-auto mb-4" />
+                  <p className="text-muted-foreground italic">Add more memories to unlock smart insights!</p>
+                </div>
+              )}
+            </div>
+
+            <Card className="border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] p-8 text-center">
+              <div className="flex flex-col items-center gap-2">
+                 <CalendarCheck className="w-8 h-8 text-accent mb-2" />
+                 <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Consistency Score</p>
+                 <div className="w-full max-w-xs mt-4">
+                    <Progress value={memoriesList ? Math.min((memoriesList.length / 30) * 100, 100) : 0} className="h-3 bg-primary/10" />
+                    <p className="text-[10px] text-muted-foreground mt-2 italic">You've recorded {memoriesList?.length || 0} moments so far. Reach 30 for advanced analytics!</p>
+                 </div>
+              </div>
+            </Card>
           </div>
         )}
 
