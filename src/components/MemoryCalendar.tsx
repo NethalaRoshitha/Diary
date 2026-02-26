@@ -16,7 +16,8 @@ import {
   getYear,
   startOfYear,
   endOfYear,
-  eachMonthOfInterval
+  eachMonthOfInterval,
+  parseISO
 } from 'date-fns';
 import { 
   ChevronLeft, 
@@ -35,7 +36,8 @@ import {
   User as UserIcon,
   BarChart3,
   TrendingUp,
-  PieChart
+  PieChart,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -61,7 +63,7 @@ import { collection, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile } from 'firebase/auth';
 
-type ViewType = 'monthly' | 'yearly' | 'profile' | 'dashboard';
+type ViewType = 'monthly' | 'yearly' | 'profile' | 'dashboard' | 'timeline';
 
 const MOODS_LIST = [
   { emoji: '😊', name: 'Happy' },
@@ -162,6 +164,12 @@ export function MemoryCalendar() {
       topMood,
     };
   }, [memoriesList, currentDate]);
+
+  // Timeline Memories sorted chronologically (newest first)
+  const timelineMemories = React.useMemo(() => {
+    if (!memoriesList) return [];
+    return [...memoriesList].sort((a, b) => b.date.localeCompare(a.date));
+  }, [memoriesList]);
 
   // Monthly Mood Summary for header
   const moodSummary = React.useMemo(() => {
@@ -344,6 +352,12 @@ export function MemoryCalendar() {
                   onClick={() => setView('monthly')} 
                 />
                 <NavItem 
+                  icon={Clock} 
+                  label="Timeline" 
+                  active={view === 'timeline'} 
+                  onClick={() => setView('timeline')} 
+                />
+                <NavItem 
                   icon={Grid} 
                   label="Whole Calendar" 
                   active={view === 'yearly'} 
@@ -375,16 +389,18 @@ export function MemoryCalendar() {
         </Sheet>
 
         {/* Dynamic Greeting Text */}
-        <div className="bg-white/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
-          <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2 whitespace-nowrap">
-            Hello, {displayName} 💖
-          </p>
-        </div>
+        {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'dashboard') && (
+          <div className="bg-white/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
+            <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2 whitespace-nowrap">
+              Hello, {displayName} 💖
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Top Right Controls */}
       <div className="fixed top-4 right-4 sm:top-8 sm:right-8 z-[60] flex items-center gap-2">
-        {(view === 'monthly' || view === 'yearly') && (
+        {(view === 'monthly' || view === 'yearly' || view === 'timeline') && (
           <>
             <Button
               onClick={() => setIsEditMode(!isEditMode)}
@@ -415,7 +431,7 @@ export function MemoryCalendar() {
       <header className="flex flex-col items-center gap-6 pt-16 sm:pt-10">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
-            Memory Calendar <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
+            {view === 'timeline' ? 'Our Story' : 'Memory Calendar'} <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
           </h1>
           <p className="text-muted-foreground italic font-light">Every romantic moment deserves a place in time.</p>
         </div>
@@ -565,6 +581,82 @@ export function MemoryCalendar() {
               })}
             </div>
           </Card>
+        )}
+
+        {/* Timeline View Container */}
+        {view === 'timeline' && (
+          <div className="max-w-3xl mx-auto space-y-12 py-8 animate-fade-in">
+            {timelineMemories.length > 0 ? (
+              timelineMemories.map((memory) => {
+                const isCurrentMonth = memory.date.startsWith(format(currentDate, 'yyyy-MM'));
+                return (
+                  <Card 
+                    key={memory.date}
+                    onClick={() => {
+                      setCurrentDate(parseISO(memory.date));
+                      setView('monthly');
+                    }}
+                    className={cn(
+                      "group border-none shadow-xl bg-white/80 backdrop-blur-md rounded-[2.5rem] overflow-hidden cursor-pointer hover:shadow-2xl hover:-translate-y-1 transition-all duration-500",
+                      isCurrentMonth && "ring-2 ring-primary/30 ring-offset-4"
+                    )}
+                  >
+                    <div className="flex flex-col md:flex-row">
+                      {memory.imageData && (
+                        <div className="md:w-2/5 aspect-[4/3] md:aspect-auto overflow-hidden">
+                          <img 
+                            src={memory.imageData} 
+                            alt="" 
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
+                          />
+                        </div>
+                      )}
+                      <div className="flex-1 p-8 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">
+                              {format(parseISO(memory.date), 'EEEE')}
+                            </p>
+                            <h3 className="text-2xl font-headline text-primary">
+                              {format(parseISO(memory.date), 'MMMM do, yyyy')}
+                            </h3>
+                          </div>
+                          {memory.mood && (
+                            <span className="text-4xl group-hover:scale-125 transition-transform duration-300">
+                              {memory.mood}
+                            </span>
+                          )}
+                        </div>
+                        <div className="pt-4 border-t border-primary/5">
+                          <p className="text-lg italic font-light text-primary/80 leading-relaxed font-headline">
+                            "{memory.caption || "A moment captured in time..."}"
+                          </p>
+                        </div>
+                        <div className="flex justify-end pt-4">
+                          <Button variant="ghost" size="sm" className="text-xs text-primary group-hover:underline">
+                            View in Calendar →
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })
+            ) : (
+              <div className="text-center py-20 bg-white/40 backdrop-blur-md rounded-[2.5rem] border border-dashed border-primary/20">
+                <Heart className="w-16 h-16 text-primary/10 mx-auto mb-4" />
+                <h3 className="text-2xl font-headline text-primary/60">Your story hasn't started yet.</h3>
+                <p className="text-muted-foreground mt-2">Switch to Edit Mode on the calendar to capture your first memory!</p>
+                <Button 
+                  onClick={() => setView('monthly')} 
+                  variant="outline" 
+                  className="mt-8 rounded-full border-primary/20 text-primary hover:bg-primary/5"
+                >
+                  Go to Calendar
+                </Button>
+              </div>
+            )}
+          </div>
         )}
 
         {/* Year View Container */}
