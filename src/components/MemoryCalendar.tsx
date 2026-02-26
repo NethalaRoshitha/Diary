@@ -16,8 +16,7 @@ import {
   getYear,
   startOfYear,
   endOfYear,
-  eachMonthOfInterval,
-  getDay
+  eachMonthOfInterval
 } from 'date-fns';
 import { 
   ChevronLeft, 
@@ -306,8 +305,8 @@ export function MemoryCalendar() {
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative min-h-screen">
       
-      {/* Sidebar Trigger */}
-      <div className="fixed top-4 left-4 sm:top-8 sm:left-8 z-[60]">
+      {/* Top Left Navigation and Greeting */}
+      <div className="fixed top-4 left-4 sm:top-8 sm:left-8 z-[60] flex items-center gap-4">
         <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="bg-white/60 backdrop-blur-md rounded-full shadow-md border border-primary/10 hover:bg-white h-12 w-12 text-primary">
@@ -353,24 +352,15 @@ export function MemoryCalendar() {
             </div>
           </SheetContent>
         </Sheet>
-      </div>
 
-      {/* Profile Greeting - Top Right Profile Circle */}
-      <div className="fixed top-4 right-4 sm:top-8 sm:right-8 z-[60] flex items-center gap-4">
-         <div className="hidden sm:flex bg-white/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm">
-          <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2">
-            Hello, {displayName} 💖
-          </p>
-        </div>
-        <Avatar 
-          className="h-12 w-12 border-2 border-primary/20 shadow-lg cursor-pointer hover:scale-105 transition-transform"
-          onClick={() => setView('profile')}
-        >
-          <AvatarImage src={profileImage} className="object-cover" />
-          <AvatarFallback className="bg-primary/10 text-primary">
-            {displayName.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
+        {/* Dynamic Greeting Text - Only in Calendar Views */}
+        {(view === 'monthly' || view === 'yearly') && (
+          <div className="bg-white/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
+            <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2 whitespace-nowrap">
+              Hello, {displayName} 💖
+            </p>
+          </div>
+        )}
       </div>
 
       <header className="flex flex-col items-center gap-6 pt-16 sm:pt-10">
@@ -477,8 +467,9 @@ export function MemoryCalendar() {
       </header>
 
       <main className="transition-all duration-500 pb-20">
+        {/* Month View Container */}
         {view === 'monthly' && (
-          <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 backdrop-blur-md rounded-[2.5rem] min-h-[400px]">
+          <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 backdrop-blur-md rounded-[2.5rem] min-h-[400px] animate-fade-in">
             {isMemoriesLoading && (
               <div className="absolute inset-0 z-50 bg-white/40 backdrop-blur-[1px] flex items-center justify-center">
                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -549,6 +540,7 @@ export function MemoryCalendar() {
           </Card>
         )}
 
+        {/* Year View Container */}
         {view === 'yearly' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-fade-in">
             {yearMonths.map((month) => {
@@ -594,6 +586,7 @@ export function MemoryCalendar() {
           </div>
         )}
 
+        {/* Profile View Container */}
         {view === 'profile' && (
           <Card className="max-w-md mx-auto border-none shadow-2xl bg-white/80 backdrop-blur-2xl rounded-[2.5rem] overflow-hidden animate-fade-in">
             <CardHeader className="text-center pt-10">
