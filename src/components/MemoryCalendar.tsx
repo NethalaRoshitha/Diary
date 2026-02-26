@@ -38,7 +38,11 @@ import {
   PieChart,
   Clock,
   Moon,
-  Sun
+  Sun,
+  Award,
+  Star,
+  Flame,
+  Activity
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,7 +68,7 @@ import { collection, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile } from 'firebase/auth';
 
-type ViewType = 'monthly' | 'yearly' | 'profile' | 'dashboard' | 'timeline';
+type ViewType = 'monthly' | 'yearly' | 'profile' | 'dashboard' | 'timeline' | 'yearly-report';
 
 const MOODS_LIST = [
   { emoji: '😊', name: 'Happy' },
@@ -185,6 +189,54 @@ export function MemoryCalendar() {
       totalEntries: monthMemories.length,
       stats,
       topMood,
+    };
+  }, [memoriesList, currentDate]);
+
+  // Yearly Mood Report Analytics
+  const yearlyReport = React.useMemo(() => {
+    if (!memoriesList) return null;
+    const year = getYear(currentDate);
+    const yearMemories = memoriesList.filter(m => m.date.startsWith(year.toString()));
+    
+    if (yearMemories.length === 0) return null;
+
+    const monthData: Record<string, Record<string, number>> = {};
+    yearMemories.forEach(m => {
+      const monthName = format(parseISO(m.date), 'MMMM');
+      if (!monthData[monthName]) monthData[monthName] = {};
+      if (m.mood) {
+        monthData[monthName][m.mood] = (monthData[monthName][m.mood] || 0) + 1;
+      }
+    });
+
+    const getTopMonthForEmoji = (emoji: string) => {
+      let topMonth = null;
+      let maxCount = 0;
+      Object.entries(monthData).forEach(([month, moods]) => {
+        const count = moods[emoji] || 0;
+        if (count > maxCount) {
+          maxCount = count;
+          topMonth = month;
+        }
+      });
+      return topMonth ? { month: topMonth, count: maxCount } : null;
+    };
+
+    const happiest = getTopMonthForEmoji('😊');
+    const emotional = getTopMonthForEmoji('😢');
+    const passionate = getTopMonthForEmoji('😍');
+
+    let summary = "Every moment is a gift.";
+    if (happiest) summary = `You were happiest in ${happiest.month} 💖`;
+    else if (yearMemories.length > 0) summary = `You've captured ${yearMemories.length} memories this year ✨`;
+
+    return {
+      year,
+      totalMemories: yearMemories.length,
+      happiest,
+      emotional,
+      passionate,
+      summary
     };
   }, [memoriesList, currentDate]);
 
@@ -387,6 +439,12 @@ export function MemoryCalendar() {
                   onClick={() => setView('yearly')} 
                 />
                 <NavItem 
+                  icon={Award} 
+                  label="Yearly Report" 
+                  active={view === 'yearly-report'} 
+                  onClick={() => setView('yearly-report')} 
+                />
+                <NavItem 
                   icon={BarChart3} 
                   label="Mood Dashboard" 
                   active={view === 'dashboard'} 
@@ -412,7 +470,7 @@ export function MemoryCalendar() {
         </Sheet>
 
         {/* Dynamic Greeting Text */}
-        {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'dashboard') && (
+        {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'dashboard' || view === 'yearly-report') && (
           <div className="bg-white/40 dark:bg-black/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
             <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2 whitespace-nowrap">
               Hello, {displayName} 💖
@@ -432,7 +490,7 @@ export function MemoryCalendar() {
           {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </Button>
 
-        {(view === 'monthly' || view === 'yearly' || view === 'timeline') && (
+        {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'yearly-report') && (
           <>
             <Button
               onClick={() => setIsEditMode(!isEditMode)}
@@ -463,7 +521,7 @@ export function MemoryCalendar() {
       <header className="flex flex-col items-center gap-6 pt-16 sm:pt-10">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
-            {view === 'timeline' ? 'Our Story' : 'Memory Calendar'} <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
+            {view === 'timeline' ? 'Our Story' : view === 'yearly-report' ? 'Yearly Report' : 'Memory Calendar'} <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
           </h1>
           <p className="text-muted-foreground italic font-light">Every romantic moment deserves a place in time.</p>
         </div>
@@ -516,7 +574,7 @@ export function MemoryCalendar() {
           </div>
         )}
 
-        {view === 'yearly' && (
+        {(view === 'yearly' || view === 'yearly-report') && (
           <div className="flex items-center gap-4 bg-white/60 dark:bg-black/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
             <Button 
               variant="ghost" 
@@ -744,6 +802,77 @@ export function MemoryCalendar() {
                 </Card>
               );
             })}
+          </div>
+        )}
+
+        {/* Yearly Report View Container */}
+        {view === 'yearly-report' && (
+          <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
+            {yearlyReport ? (
+              <>
+                <Card className="border-none shadow-2xl bg-white/60 dark:bg-black/40 backdrop-blur-lg rounded-[2.5rem] p-10 text-center space-y-6">
+                  <div className="relative inline-block">
+                    <Award className="w-20 h-20 text-primary mx-auto mb-4 animate-bounce" />
+                    <Sparkles className="w-6 h-6 text-accent absolute -top-2 -right-2 animate-pulse" />
+                  </div>
+                  <h2 className="text-3xl sm:text-4xl font-headline text-primary">Annual Reflection</h2>
+                  <p className="text-2xl font-light italic text-primary/80 font-headline leading-relaxed">
+                    "{yearlyReport.summary}"
+                  </p>
+                  <div className="pt-6 border-t border-primary/5">
+                    <p className="text-muted-foreground uppercase tracking-widest text-xs font-bold">Total Moments Captured</p>
+                    <p className="text-5xl font-headline text-primary mt-2">{yearlyReport.totalMemories}</p>
+                  </div>
+                </Card>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <Card className="border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] p-6 text-center space-y-4 hover:scale-105 transition-transform duration-300 group">
+                    <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                      <Star className="w-6 h-6" />
+                    </div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Happiest Month</p>
+                    {yearlyReport.happiest ? (
+                      <div>
+                        <p className="text-2xl font-headline text-primary">{yearlyReport.happiest.month}</p>
+                        <p className="text-sm text-muted-foreground mt-1">{yearlyReport.happiest.count} happy days 😊</p>
+                      </div>
+                    ) : <p className="text-muted-foreground italic">No happy data</p>}
+                  </Card>
+
+                  <Card className="border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] p-6 text-center space-y-4 hover:scale-105 transition-transform duration-300 group">
+                    <div className="w-12 h-12 bg-accent/10 rounded-full flex items-center justify-center mx-auto text-accent group-hover:bg-accent group-hover:text-white transition-colors">
+                      <Activity className="w-6 h-6" />
+                    </div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Most Emotional</p>
+                    {yearlyReport.emotional ? (
+                      <div>
+                        <p className="text-2xl font-headline text-primary">{yearlyReport.emotional.month}</p>
+                        <p className="text-sm text-muted-foreground mt-1">{yearlyReport.emotional.count} emotional days 😢</p>
+                      </div>
+                    ) : <p className="text-muted-foreground italic">No emotional data</p>}
+                  </Card>
+
+                  <Card className="border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] p-6 text-center space-y-4 hover:scale-105 transition-transform duration-300 group">
+                    <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                      <Flame className="w-6 h-6" />
+                    </div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Most Passionate</p>
+                    {yearlyReport.passionate ? (
+                      <div>
+                        <p className="text-2xl font-headline text-primary">{yearlyReport.passionate.month}</p>
+                        <p className="text-sm text-muted-foreground mt-1">{yearlyReport.passionate.count} in-love days 😍</p>
+                      </div>
+                    ) : <p className="text-muted-foreground italic">No passion data</p>}
+                  </Card>
+                </div>
+              </>
+            ) : (
+              <div className="text-center py-20 bg-white/40 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] border border-dashed border-primary/20">
+                < Award className="w-16 h-16 text-primary/10 mx-auto mb-4" />
+                <h3 className="text-2xl font-headline text-primary/60">A year of growth awaits.</h3>
+                <p className="text-muted-foreground mt-2">Start adding memories to see your yearly reflection!</p>
+              </div>
+            )}
           </div>
         )}
 
