@@ -14,24 +14,24 @@ import {
   isSameMonth, 
   isSameDay
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Heart, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Memory } from '@/lib/types';
 import { MemoryModal } from './MemoryModal';
+import { AuthForm } from './AuthForm';
 import { cn } from '@/lib/utils';
 import { 
   useFirebase,
   useCollection, 
   useMemoFirebase,
-  initiateAnonymousSignIn,
   deleteDocumentNonBlocking,
-  setDocumentNonBlocking
+  setDocumentNonBlocking,
+  signOutUser
 } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 
 export function MemoryCalendar() {
-  // useFirebase provides the user state AND the service instances (auth, firestore)
   const { user, isUserLoading, auth, firestore } = useFirebase();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -58,10 +58,7 @@ export function MemoryCalendar() {
   const handleNextMonth = () => setCurrentDate(addMonths(currentDate, 1));
 
   const handleDateClick = (date: Date) => {
-    if (!user) {
-      initiateAnonymousSignIn(auth!);
-      return;
-    }
+    if (!user) return;
     setSelectedDate(format(date, 'yyyy-MM-dd'));
     setIsModalOpen(true);
   };
@@ -78,32 +75,23 @@ export function MemoryCalendar() {
     deleteDocumentNonBlocking(memoryRef);
   };
 
+  const handleSignOut = () => {
+    if (auth) {
+      signOutUser(auth);
+    }
+  };
+
   if (isUserLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-muted-foreground animate-pulse">Waking up your memories...</p>
+        <p className="text-muted-foreground animate-pulse font-headline">Unfolding your memories...</p>
       </div>
     );
   }
 
   if (!user) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[80vh] px-4 text-center">
-        <Heart className="w-16 h-16 text-primary mb-6 animate-bounce" />
-        <h2 className="text-3xl font-headline text-primary mb-4">Your Private Memory Sanctuary</h2>
-        <p className="text-muted-foreground max-w-md mb-8">
-          Start your romantic journey today. Every photo you save is private to you and stored safely in our cloud.
-        </p>
-        <Button 
-          size="lg" 
-          onClick={() => initiateAnonymousSignIn(auth!)}
-          className="rounded-full px-12 py-6 text-lg shadow-lg hover:shadow-xl transition-all"
-        >
-          Begin My Calendar
-        </Button>
-      </div>
-    );
+    return <AuthForm />;
   }
 
   const monthStart = startOfMonth(currentDate);
@@ -117,36 +105,51 @@ export function MemoryCalendar() {
   });
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const userName = user.displayName || user.email?.split('@')[0] || 'Friend';
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in">
-      <header className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-        <div className="space-y-1">
+      <header className="flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="space-y-1 text-center sm:text-left">
           <h1 className="text-4xl sm:text-5xl font-headline text-primary flex items-center justify-center sm:justify-start gap-3">
             Memory Calendar <Heart className="w-8 h-8 fill-primary text-primary" />
           </h1>
-          <p className="text-muted-foreground font-light italic">Your journey, one beautiful memory at a time.</p>
+          <div className="flex items-center justify-center sm:justify-start gap-2 text-primary/70 font-medium">
+             <UserIcon className="w-4 h-4" />
+             <p className="font-headline text-lg">Hello, {userName}</p>
+          </div>
         </div>
         
-        <div className="flex items-center gap-2 bg-white/50 backdrop-blur-md p-2 rounded-full shadow-sm border border-primary/10">
+        <div className="flex flex-col items-center sm:items-end gap-3">
+          <div className="flex items-center gap-2 bg-white/50 backdrop-blur-md p-2 rounded-full shadow-sm border border-primary/10">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handlePrevMonth}
+              className="rounded-full hover:bg-primary/10 text-primary"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+            <h2 className="text-xl font-headline font-semibold text-primary px-4 min-w-[160px] text-center">
+              {format(currentDate, 'MMMM yyyy')}
+            </h2>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleNextMonth}
+              className="rounded-full hover:bg-primary/10 text-primary"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
+          </div>
           <Button 
             variant="ghost" 
-            size="icon" 
-            onClick={handlePrevMonth}
-            className="rounded-full hover:bg-primary/10 text-primary"
+            size="sm" 
+            onClick={handleSignOut}
+            className="text-muted-foreground hover:text-destructive transition-colors"
           >
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <h2 className="text-xl font-headline font-semibold text-primary px-4 min-w-[160px] text-center">
-            {format(currentDate, 'MMMM yyyy')}
-          </h2>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={handleNextMonth}
-            className="rounded-full hover:bg-primary/10 text-primary"
-          >
-            <ChevronRight className="w-5 h-5" />
+            <LogOut className="w-4 h-4 mr-2" />
+            Sign Out
           </Button>
         </div>
       </header>
@@ -225,7 +228,7 @@ export function MemoryCalendar() {
       />
 
       <footer className="text-center text-muted-foreground/60 text-sm py-8 font-light tracking-wide">
-        &copy; {new Date().getFullYear()} Memory Calendar &bull; Cherish Every Sunset
+        &copy; {new Date().getFullYear()} Memory Calendar &bull; Every Moment Matters
       </footer>
     </div>
   );
