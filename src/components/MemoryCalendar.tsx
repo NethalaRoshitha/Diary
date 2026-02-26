@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -37,7 +36,9 @@ import {
   BarChart3,
   TrendingUp,
   PieChart,
-  Clock
+  Clock,
+  Moon,
+  Sun
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -81,10 +82,32 @@ export function MemoryCalendar() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSlideshowOpen, setIsSlideshowOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const [view, setView] = useState<ViewType>('monthly');
   const [displayName, setDisplayName] = useState('');
   const [profileImage, setProfileImage] = useState<string>('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // Theme management
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('memory_calendar_theme');
+    if (savedTheme === 'dark') {
+      setIsDarkMode(true);
+      document.documentElement.classList.add('dark');
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = !isDarkMode;
+    setIsDarkMode(newTheme);
+    if (newTheme) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('memory_calendar_theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('memory_calendar_theme', 'light');
+    }
+  };
 
   // Hydrate the name and profile image from profile or localStorage
   useEffect(() => {
@@ -274,11 +297,11 @@ export function MemoryCalendar() {
       className={cn(
         "flex items-center gap-4 w-full p-4 rounded-2xl transition-all duration-300 group",
         active 
-          ? "bg-primary text-white shadow-md" 
+          ? "bg-primary text-primary-foreground shadow-md" 
           : "hover:bg-primary/5 text-muted-foreground hover:text-primary"
       )}
     >
-      <Icon className={cn("w-5 h-5", active ? "text-white" : "group-hover:scale-110 transition-transform")} />
+      <Icon className={cn("w-5 h-5", active ? "text-primary-foreground" : "group-hover:scale-110 transition-transform")} />
       <span className="font-medium">{label}</span>
     </button>
   );
@@ -295,17 +318,17 @@ export function MemoryCalendar() {
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, idx) => (
           <div key={`${d}-${idx}`} className="text-[7px] text-center font-bold text-primary/40 pb-1">{d}</div>
         ))}
-        {days.map(d => {
+        {days.map((d, idx) => {
           const dStr = format(d, 'yyyy-MM-dd');
           const hasMemory = memories[dStr];
           const isCurrentMonth = isSameMonth(d, mStart);
           const isToday = isSameDay(d, new Date());
           return (
             <div 
-              key={dStr} 
+              key={`${dStr}-${idx}`} 
               className={cn(
                 "aspect-square rounded-[2px] flex items-center justify-center transition-all",
-                isCurrentMonth ? "bg-white/50" : "bg-transparent opacity-0",
+                isCurrentMonth ? "bg-white/50 dark:bg-white/10" : "bg-transparent opacity-0",
                 hasMemory && isCurrentMonth ? "bg-primary/20" : "text-primary/40",
                 isToday && "ring-1 ring-primary/50"
               )}
@@ -332,11 +355,11 @@ export function MemoryCalendar() {
       <div className="fixed top-4 left-4 sm:top-8 sm:left-8 z-[60] flex items-center gap-4">
         <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="bg-white/60 backdrop-blur-md rounded-full shadow-md border border-primary/10 hover:bg-white h-12 w-12 text-primary">
+            <Button variant="ghost" size="icon" className="bg-white/60 dark:bg-black/60 backdrop-blur-md rounded-full shadow-md border border-primary/10 hover:bg-white dark:hover:bg-black/80 h-12 w-12 text-primary">
               <Menu className="w-6 h-6" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-[300px] border-none bg-white/95 backdrop-blur-xl p-0">
+          <SheetContent side="left" className="w-[300px] border-none bg-white/95 dark:bg-black/95 backdrop-blur-xl p-0">
             <div className="h-full flex flex-col">
               <SheetHeader className="p-8 pb-4">
                 <SheetTitle className="text-3xl font-headline text-primary flex items-center gap-2">
@@ -390,7 +413,7 @@ export function MemoryCalendar() {
 
         {/* Dynamic Greeting Text */}
         {(view === 'monthly' || view === 'yearly' || view === 'timeline' || view === 'dashboard') && (
-          <div className="bg-white/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
+          <div className="bg-white/40 dark:bg-black/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
             <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2 whitespace-nowrap">
               Hello, {displayName} 💖
             </p>
@@ -400,6 +423,15 @@ export function MemoryCalendar() {
 
       {/* Top Right Controls */}
       <div className="fixed top-4 right-4 sm:top-8 sm:right-8 z-[60] flex items-center gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleTheme}
+          className="bg-white/60 dark:bg-black/60 backdrop-blur-md rounded-full shadow-md border border-primary/10 hover:bg-white dark:hover:bg-black/80 h-12 w-12 text-primary"
+        >
+          {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+        </Button>
+
         {(view === 'monthly' || view === 'yearly' || view === 'timeline') && (
           <>
             <Button
@@ -407,8 +439,8 @@ export function MemoryCalendar() {
               className={cn(
                 "rounded-full h-12 px-4 sm:px-6 transition-all shadow-md backdrop-blur-md border",
                 isEditMode 
-                  ? "bg-primary text-white border-transparent hover:bg-primary/90" 
-                  : "bg-white/60 border-primary/10 text-primary hover:bg-white"
+                  ? "bg-primary text-primary-foreground border-transparent hover:bg-primary/90" 
+                  : "bg-white/60 dark:bg-black/60 border-primary/10 text-primary hover:bg-white dark:hover:bg-black/80"
               )}
             >
               {isEditMode ? <Edit2 className="w-5 h-5 sm:mr-2" /> : <Eye className="w-5 h-5 sm:mr-2" />}
@@ -439,7 +471,7 @@ export function MemoryCalendar() {
         {/* Date Selector and Mood Summary */}
         {(view === 'monthly' || view === 'dashboard') && (
           <div className="flex flex-col items-center gap-4">
-            <div className="flex items-center gap-2 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
+            <div className="flex items-center gap-2 bg-white/60 dark:bg-black/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
               <Button 
                 variant="ghost" 
                 size="icon" 
@@ -462,7 +494,7 @@ export function MemoryCalendar() {
             </div>
 
             <div className="animate-fade-in transition-all duration-500">
-              <div className="px-6 py-2 rounded-full border border-primary/10 bg-white/40 backdrop-blur-md shadow-sm">
+              <div className="px-6 py-2 rounded-full border border-primary/10 bg-white/40 dark:bg-black/40 backdrop-blur-md shadow-sm">
                 {moodSummary ? (
                   <p className="text-sm sm:text-base text-primary font-medium flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-accent" />
@@ -485,7 +517,7 @@ export function MemoryCalendar() {
         )}
 
         {view === 'yearly' && (
-          <div className="flex items-center gap-4 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
+          <div className="flex items-center gap-4 bg-white/60 dark:bg-black/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
             <Button 
               variant="ghost" 
               size="icon" 
@@ -512,9 +544,9 @@ export function MemoryCalendar() {
       <main className="transition-all duration-500 pb-20">
         {/* Month View Container */}
         {view === 'monthly' && (
-          <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 backdrop-blur-md rounded-[2.5rem] min-h-[400px] animate-fade-in">
+          <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] min-h-[400px] animate-fade-in">
             {isMemoriesLoading && (
-              <div className="absolute inset-0 z-50 bg-white/40 backdrop-blur-[1px] flex items-center justify-center">
+              <div className="absolute inset-0 z-50 bg-white/40 dark:bg-black/40 backdrop-blur-[1px] flex items-center justify-center">
                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
               </div>
             )}
@@ -527,7 +559,7 @@ export function MemoryCalendar() {
             </div>
             
             <div className="calendar-grid">
-              {calendarDays.map((day) => {
+              {calendarDays.map((day, idx) => {
                 const dateStr = format(day, 'yyyy-MM-dd');
                 const memory = memories[dateStr];
                 const isToday = isSameDay(day, new Date());
@@ -535,18 +567,18 @@ export function MemoryCalendar() {
 
                 return (
                   <div
-                    key={dateStr}
+                    key={`${dateStr}-${idx}`}
                     onClick={() => handleDateClick(day)}
                     className={cn(
                       "relative aspect-square sm:aspect-[4/3] p-1 sm:p-2 cursor-pointer transition-all duration-300 group overflow-hidden border-r border-b border-primary/5",
                       !isCurrentMonth && "bg-muted/10 opacity-30 grayscale",
-                      isCurrentMonth && "hover:bg-primary/5 bg-white/30"
+                      isCurrentMonth && "hover:bg-primary/5 bg-white/30 dark:bg-white/5"
                     )}
                   >
                     <div className="flex justify-between items-start z-10 relative">
                       <span className={cn(
                         "text-xs sm:text-sm font-medium w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full transition-all",
-                        isToday ? "bg-primary text-white shadow-lg scale-110" : "text-muted-foreground group-hover:text-primary",
+                        isToday ? "bg-primary text-primary-foreground shadow-lg scale-110" : "text-muted-foreground group-hover:text-primary",
                         !isCurrentMonth && "text-muted-foreground/50"
                       )}>
                         {format(day, 'd')}
@@ -597,7 +629,7 @@ export function MemoryCalendar() {
                       setView('monthly');
                     }}
                     className={cn(
-                      "group border-none shadow-xl bg-white/80 backdrop-blur-md rounded-[2.5rem] overflow-hidden cursor-pointer hover:shadow-2xl hover:-translate-y-1 transition-all duration-500",
+                      "group border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] overflow-hidden cursor-pointer hover:shadow-2xl hover:-translate-y-1 transition-all duration-500",
                       isCurrentMonth && "ring-2 ring-primary/30 ring-offset-4"
                     )}
                   >
@@ -643,7 +675,7 @@ export function MemoryCalendar() {
                 );
               })
             ) : (
-              <div className="text-center py-20 bg-white/40 backdrop-blur-md rounded-[2.5rem] border border-dashed border-primary/20">
+              <div className="text-center py-20 bg-white/40 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] border border-dashed border-primary/20">
                 <Heart className="w-16 h-16 text-primary/10 mx-auto mb-4" />
                 <h3 className="text-2xl font-headline text-primary/60">Your story hasn't started yet.</h3>
                 <p className="text-muted-foreground mt-2">Switch to Edit Mode on the calendar to capture your first memory!</p>
@@ -672,7 +704,7 @@ export function MemoryCalendar() {
                 <Card 
                   key={monthStr} 
                   className={cn(
-                    "hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer border-none bg-white/80 backdrop-blur-md overflow-hidden rounded-[2rem] group flex flex-col",
+                    "hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer border-none bg-white/80 dark:bg-black/40 backdrop-blur-md overflow-hidden rounded-[2rem] group flex flex-col",
                     isTodayMonth && "ring-2 ring-primary ring-offset-2"
                   )}
                   onClick={() => {
@@ -701,7 +733,7 @@ export function MemoryCalendar() {
                     {monthMemories.length > 0 && (
                       <div className="flex -space-x-2 overflow-hidden justify-center items-center h-10">
                         {monthMemories.filter(m => m.imageData).slice(0, 3).map((m, idx) => (
-                          <Avatar key={idx} className="border-2 border-white shadow-sm h-8 w-8 hover:z-10 transition-transform hover:scale-110">
+                          <Avatar key={idx} className="border-2 border-white dark:border-primary/20 shadow-sm h-8 w-8 hover:z-10 transition-transform hover:scale-110">
                             <AvatarImage src={m.imageData} className="object-cover" />
                             <AvatarFallback>M</AvatarFallback>
                           </Avatar>
@@ -719,7 +751,7 @@ export function MemoryCalendar() {
         {view === 'dashboard' && analytics && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fade-in">
             {/* Summary Card */}
-            <Card className="md:col-span-1 border-none shadow-xl bg-white/80 backdrop-blur-md rounded-[2rem] p-8 flex flex-col justify-center text-center space-y-6">
+            <Card className="md:col-span-1 border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] p-8 flex flex-col justify-center text-center space-y-6">
               <div className="space-y-2">
                 <p className="text-muted-foreground uppercase tracking-widest text-xs font-semibold">Total Entries</p>
                 <h3 className="text-6xl font-headline text-primary font-bold">{analytics.totalEntries}</h3>
@@ -741,7 +773,7 @@ export function MemoryCalendar() {
             </Card>
 
             {/* Bar Chart Card */}
-            <Card className="md:col-span-2 border-none shadow-xl bg-white/80 backdrop-blur-md rounded-[2rem] p-8 space-y-8">
+            <Card className="md:col-span-2 border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2rem] p-8 space-y-8">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-2xl font-headline text-primary flex items-center gap-2">
                   <TrendingUp className="w-6 h-6" /> Mood Distribution
@@ -787,7 +819,7 @@ export function MemoryCalendar() {
 
         {/* Profile View Container */}
         {view === 'profile' && (
-          <Card className="max-w-md mx-auto border-none shadow-2xl bg-white/80 backdrop-blur-2xl rounded-[2.5rem] overflow-hidden animate-fade-in">
+          <Card className="max-w-md mx-auto border-none shadow-2xl bg-white/80 dark:bg-black/40 backdrop-blur-2xl rounded-[2.5rem] overflow-hidden animate-fade-in">
             <CardHeader className="text-center pt-10">
               <CardTitle className="text-3xl font-headline text-primary">Your Profile</CardTitle>
               <p className="text-muted-foreground">Personalize your memory experience</p>

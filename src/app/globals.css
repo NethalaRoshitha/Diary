@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -26,6 +25,28 @@
     --ring: 326 42% 64%;
     --radius: 1rem;
   }
+
+  .dark {
+    --background: 270 45% 8%; /* Deep Purple */
+    --foreground: 270 20% 98%;
+    --card: 270 40% 12%;
+    --card-foreground: 270 20% 98%;
+    --popover: 270 40% 12%;
+    --popover-foreground: 270 20% 98%;
+    --primary: 326 70% 75%; /* Soft Pink Highlight */
+    --primary-foreground: 270 45% 8%;
+    --secondary: 270 30% 18%;
+    --secondary-foreground: 326 70% 85%;
+    --muted: 270 30% 20%;
+    --muted-foreground: 270 10% 70%;
+    --accent: 300 45% 55%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 270 30% 25%;
+    --input: 270 30% 25%;
+    --ring: 326 70% 75%;
+  }
 }
 
 @layer base {
@@ -33,7 +54,9 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body;
+    @apply bg-background text-foreground font-body transition-colors;
+    transition-duration: 400ms;
+    transition-timing-function: ease-in-out;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
