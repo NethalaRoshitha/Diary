@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { ImagePlus, Trash2, Smile } from 'lucide-react';
+import { ImagePlus, Trash2, Smile, Heart } from 'lucide-react';
 import { Memory } from '@/lib/types';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -97,28 +97,42 @@ export function MemoryModal({
         
         <div className="grid gap-6 py-4">
           {!isEditMode ? (
-            <div className="space-y-6 animate-fade-in">
-              {mood && (
-                <div className="text-5xl text-center animate-bounce mb-2">
-                  {mood}
-                </div>
-              )}
-              
-              {preview ? (
-                <div className="relative aspect-video rounded-2xl overflow-hidden shadow-xl border border-primary/5">
-                  <img src={preview} alt="" className="w-full h-full object-cover" />
-                </div>
-              ) : (
-                <div className="p-8 text-center bg-primary/5 rounded-2xl border border-dashed border-primary/10">
-                  <p className="text-muted-foreground italic">No photo shared for this day yet.</p>
-                </div>
-              )}
+            <div className="space-y-6 animate-fade-in min-h-[150px] flex flex-col justify-center">
+              {existingMemory ? (
+                <>
+                  {mood && (
+                    <div className="text-5xl text-center animate-bounce mb-2">
+                      {mood}
+                    </div>
+                  )}
+                  
+                  {preview ? (
+                    <div className="relative aspect-video rounded-2xl overflow-hidden shadow-xl border border-primary/5">
+                      <img src={preview} alt="" className="w-full h-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="p-8 text-center bg-primary/5 rounded-2xl border border-dashed border-primary/10">
+                      <p className="text-muted-foreground italic">No photo shared for this day yet.</p>
+                    </div>
+                  )}
 
-              <div className="text-center px-4">
-                <p className="text-xl font-headline italic text-primary/80 leading-relaxed">
-                  "{caption || "A beautiful day in time..."}"
-                </p>
-              </div>
+                  <div className="text-center px-4">
+                    <p className="text-xl font-headline italic text-primary/80 leading-relaxed">
+                      "{caption || "A beautiful day in time..."}"
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center space-y-4 py-8">
+                  <Heart className="w-12 h-12 text-primary/20 mx-auto animate-pulse" />
+                  <p className="text-muted-foreground italic font-light">
+                    This day is still a blank page in your love story.
+                  </p>
+                  <p className="text-xs text-primary/60 uppercase tracking-widest">
+                    Switch to Edit Mode to add a memory
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             <>

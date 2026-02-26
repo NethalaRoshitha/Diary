@@ -93,15 +93,14 @@ export function MemoryCalendar() {
   const handleDateClick = (date: Date) => {
     if (!user) return;
     const dateStr = format(date, 'yyyy-MM-dd');
-    const hasMemory = !!memories[dateStr];
-
-    if (isEditMode || hasMemory) {
-      setSelectedDate(dateStr);
-      setIsModalOpen(true);
-    } else {
+    setSelectedDate(dateStr);
+    setIsModalOpen(true);
+    
+    if (!isEditMode && !memories[dateStr]) {
+      // Still show a toast as a hint, but open the modal anyway
       toast({
-        title: "View Mode Active",
-        description: "Tap 'View Mode' to switch to Edit Mode and add new memories!",
+        title: "Viewing Empty Date",
+        description: "Enable 'Edit Mode' to add a memory for this day!",
       });
     }
   };
@@ -219,7 +218,7 @@ export function MemoryCalendar() {
           )}
         >
           {isEditMode ? <Edit2 className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
-          <span className="font-medium">{isEditMode ? "Edit Mode ON" : "View Mode"}</span>
+          <span className="font-medium">{isEditMode ? "Edit Mode Active" : "Switch to Edit Mode"}</span>
         </Button>
         
         {memoriesList && memoriesList.length > 0 && (
