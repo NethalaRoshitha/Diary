@@ -363,6 +363,36 @@ export function MemoryCalendar() {
         )}
       </div>
 
+      {/* Top Right Controls (View Mode Toggle & Slideshow) */}
+      <div className="fixed top-4 right-4 sm:top-8 sm:right-8 z-[60] flex items-center gap-2">
+        {(view === 'monthly' || view === 'yearly') && (
+          <>
+            <Button
+              onClick={() => setIsEditMode(!isEditMode)}
+              className={cn(
+                "rounded-full h-12 px-4 sm:px-6 transition-all shadow-md backdrop-blur-md border",
+                isEditMode 
+                  ? "bg-primary text-white border-transparent hover:bg-primary/90" 
+                  : "bg-white/60 border-primary/10 text-primary hover:bg-white"
+              )}
+            >
+              {isEditMode ? <Edit2 className="w-5 h-5 sm:mr-2" /> : <Eye className="w-5 h-5 sm:mr-2" />}
+              <span className="font-medium hidden sm:inline">{isEditMode ? "Edit Mode" : "View Mode"}</span>
+            </Button>
+            
+            {memoriesList && memoriesList.length > 0 && (
+              <Button
+                onClick={handleOpenSlideshow}
+                className="rounded-full bg-accent hover:bg-accent/90 text-white shadow-md border border-white/20 transition-all hover:scale-105 h-12 px-4 sm:px-6"
+              >
+                <Play className="w-5 h-5 sm:mr-2 fill-white" />
+                <span className="font-medium hidden sm:inline">Slideshow</span>
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+
       <header className="flex flex-col items-center gap-6 pt-16 sm:pt-10">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
@@ -414,29 +444,6 @@ export function MemoryCalendar() {
                   </p>
                 )}
               </div>
-            </div>
-
-            <div className="flex gap-2">
-              <Button
-                onClick={() => setIsEditMode(!isEditMode)}
-                className={cn(
-                  "rounded-full h-10 px-6 transition-all shadow-sm",
-                  isEditMode ? "bg-primary text-white" : "bg-white/40 backdrop-blur-md border border-primary/10 text-primary hover:bg-primary/5"
-                )}
-              >
-                {isEditMode ? <Edit2 className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
-                <span className="font-medium">{isEditMode ? "Edit Mode" : "View Mode"}</span>
-              </Button>
-              
-              {memoriesList && memoriesList.length > 0 && (
-                <Button
-                  onClick={handleOpenSlideshow}
-                  className="rounded-full bg-accent hover:bg-accent/90 text-white shadow-md border border-white/20 transition-all hover:scale-105 h-10 px-6"
-                >
-                  <Play className="w-4 h-4 mr-2 fill-white" />
-                  <span className="font-medium">Slideshow</span>
-                </Button>
-              )}
             </div>
           </div>
         )}
