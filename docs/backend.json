@@ -1,10 +1,11 @@
+
 {
   "entities": {
     "Memory": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Memory",
       "type": "object",
-      "description": "Represents a user-created memory associated with a specific date, including an image and a textual caption, stored locally.",
+      "description": "Represents a user-created memory associated with a specific date, including an image, a textual caption, and a mood emoji.",
       "properties": {
         "id": {
           "type": "string",
@@ -17,18 +18,27 @@
         },
         "imageData": {
           "type": "string",
-          "description": "The Base64 encoded string of the image data, suitable for direct embedding in an <img> tag (e.g., 'data:image/png;base64,...'). This method is used for local storage in the absence of a backend."
+          "description": "The Base64 encoded string of the image data."
         },
         "caption": {
           "type": "string",
-          "description": "A short textual description or note associated with the memory, displayed below its image."
+          "description": "A short textual description or note associated with the memory."
+        },
+        "mood": {
+          "type": "string",
+          "description": "An emoji representing the user's mood for this specific date."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The UID of the user who owns this memory."
         }
       },
       "required": [
         "id",
         "date",
         "imageData",
-        "caption"
+        "caption",
+        "ownerId"
       ]
     }
   },
@@ -44,10 +54,7 @@
         "path": "/users/{userId}",
         "definition": {
           "entityName": "user",
-          "schema": {
-            "$ref": "#/backend/entities/user"
-          },
-          "description": "Represents a user profile. While no explicit schema for 'user' was provided, this path is foundational for housing user-specific data. It would contain basic user information and is primarily used as a parent collection for user-owned subcollections."
+          "description": "Represents a user profile."
         }
       },
       {
@@ -57,7 +64,7 @@
           "schema": {
             "$ref": "#/backend/entities/Memory"
           },
-          "description": "Stores individual user memories. Each memory document includes a denormalized 'ownerId' field, which must match the 'userId' from the path, ensuring Authorization Independence and simplifying security rules. Only the `ownerId` can create, read, update, or delete their own memories.",
+          "description": "Stores individual user memories.",
           "params": [
             {
               "name": "userId",
@@ -70,7 +77,6 @@
           ]
         }
       }
-    ],
-    "reasoning": "The application as described, 'Memory Calendar,' explicitly states that it will run using 'only HTML, CSS, and JavaScript (no backend)' and will 'Store all memories in browser localStorage'. Therefore, a Firestore backend is not being utilized, and consequently, no Firestore data structure or API keys (for backend services) are necessary for the proposed application architecture.\n\nHowever, if the 'Memory Calendar' application were to evolve and incorporate a Firestore backend, the recommended structure would prioritize Authorization Independence, Structural Segregation, and consistent Access Modeling, as per the core design principles.\n\nFor the `Memory` entity, which is user-specific and private, the following structure is recommended:\n\n1.  **Path-Based Ownership (`/users/{userId}/memories/{memoryId}`):** This structure places each user's memories within their dedicated subcollection. This inherently enforces ownership, as `request.auth.uid` must match the `{userId}` wildcard in the path for any access.\n\n2.  **Authorization Independence & Denormalization:** Each `Memory` document would explicitly include an `ownerId` field. While the `userId` from the path (`/users/{userId}/memories/{memoryId}`) directly identifies the owner for security rules, including `ownerId` within the document (`resource.data.ownerId`) provides an additional, atomic invariant for data integrity. Security rules would check both `request.auth.uid == userId` (from path) AND `request.auth.uid == resource.data.ownerId` (from document data). This dual check guarantees authorization independence, as no `get()` calls to parent documents are needed. All authorization context is either in the request path or denormalized within the document itself.\n\n3.  **QAPs (Query as Authorization Predicates):** This structure naturally supports secure `list` operations. A user can only query their own `/users/{request.auth.uid}/memories` collection. Firestore's security rules automatically restrict `list` operations to paths where the `userId` wildcard matches `request.auth.uid`, ensuring that users cannot inadvertently or maliciously query other users' memories.\n\n4.  **Structural Segregation:** All `Memory` documents within `/users/{userId}/memories` would share the same security posture: private and owned by `userId`. There's no mixing of public/private data, simplifying security rules immensely.\n\n5.  **DBAC (Database Access Control):** Authorization relies solely on `request.auth.uid`, which is compared directly against the `userId` in the path and the `ownerId` field in the document. No custom claims or complex role management is needed for this private data model.\n\nThis design ensures that security rules are simple, explicit, robust, and easily debuggable, aligning with all specified design principles and mandates."
+    ]
   }
 }

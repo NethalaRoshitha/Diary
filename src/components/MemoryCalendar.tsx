@@ -251,6 +251,12 @@ export function MemoryCalendar() {
                   )}>
                     {format(day, 'd')}
                   </span>
+                  
+                  {memory?.mood && (
+                    <span className="text-sm sm:text-lg animate-fade-in transition-transform group-hover:scale-125">
+                      {memory.mood}
+                    </span>
+                  )}
                 </div>
 
                 {memory && (

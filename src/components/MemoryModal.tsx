@@ -6,9 +6,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { ImagePlus, Trash2 } from 'lucide-react';
+import { ImagePlus, Trash2, Smile } from 'lucide-react';
 import { Memory } from '@/lib/types';
 import { format, parseISO } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface MemoryModalProps {
   isOpen: boolean;
@@ -19,20 +20,25 @@ interface MemoryModalProps {
   onDelete: (date: string) => void;
 }
 
+const MOODS = ['😊', '😢', '😍', '😴', '😡'];
+
 export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onDelete }: MemoryModalProps) {
   const [caption, setCaption] = useState('');
   const [imageData, setImageData] = useState('');
   const [preview, setPreview] = useState('');
+  const [mood, setMood] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (existingMemory) {
       setCaption(existingMemory.caption);
       setImageData(existingMemory.imageData);
       setPreview(existingMemory.imageData);
+      setMood(existingMemory.mood);
     } else {
       setCaption('');
       setImageData('');
       setPreview('');
+      setMood(undefined);
     }
   }, [existingMemory, isOpen]);
 
@@ -51,7 +57,7 @@ export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onD
 
   const handleSave = () => {
     if (date) {
-      onSave({ date, caption, imageData });
+      onSave({ date, caption, imageData, mood });
       onClose();
     }
   };
@@ -70,6 +76,27 @@ export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onD
         </DialogHeader>
         
         <div className="grid gap-6 py-4">
+          <div className="space-y-2">
+            <Label className="text-muted-foreground flex items-center gap-2">
+              <Smile className="w-4 h-4" /> How was your day?
+            </Label>
+            <div className="flex justify-between gap-1">
+              {MOODS.map((m) => (
+                <Button
+                  key={m}
+                  variant="ghost"
+                  className={cn(
+                    "text-2xl h-12 w-12 rounded-full transition-all duration-300 hover:scale-125 hover:bg-primary/10",
+                    mood === m ? "bg-primary/20 scale-125 border-2 border-primary/20" : "grayscale opacity-50"
+                  )}
+                  onClick={() => setMood(m === mood ? undefined : m)}
+                >
+                  {m}
+                </Button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="image-upload" className="text-muted-foreground flex items-center gap-2">
               <ImagePlus className="w-4 h-4" /> Capture the moment
