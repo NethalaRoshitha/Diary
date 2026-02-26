@@ -14,9 +14,10 @@ import {
   isSameMonth, 
   isSameDay
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, Sparkles, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Memory } from '@/lib/types';
 import { MemoryModal } from './MemoryModal';
 import { AuthForm } from './AuthForm';
@@ -37,14 +38,33 @@ export function MemoryCalendar() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [displayName, setDisplayName] = useState('');
+  const [profileImage, setProfileImage] = useState<string>('');
 
-  // Hydrate the name from Firebase profile or localStorage fallback
+  // Hydrate the name and profile image from profile or localStorage
   useEffect(() => {
     if (user) {
       const name = user.displayName || localStorage.getItem('memory_calendar_user_name') || 'Lovely Soul';
       setDisplayName(name);
+      
+      const savedImage = localStorage.getItem('memory_calendar_profile_image');
+      if (savedImage) {
+        setProfileImage(savedImage);
+      }
     }
   }, [user]);
+
+  const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        setProfileImage(result);
+        localStorage.setItem('memory_calendar_profile_image', result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   // Memoize the memories query for the current user
   const memoriesQuery = useMemoFirebase(() => {
@@ -85,6 +105,7 @@ export function MemoryCalendar() {
 
   const handleSignOut = () => {
     localStorage.removeItem('memory_calendar_user_name');
+    localStorage.removeItem('memory_calendar_profile_image');
     if (auth) {
       signOutUser(auth);
     }
@@ -117,12 +138,34 @@ export function MemoryCalendar() {
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative">
-      {/* Top Left Greeting */}
-      <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex items-center gap-2 bg-white/40 backdrop-blur-md px-5 py-2.5 rounded-full border border-primary/10 shadow-sm z-20">
-        <Sparkles className="w-4 h-4 text-primary animate-pulse" />
-        <span className="font-headline text-base text-primary font-medium tracking-wide">
-          Hello, {displayName} 💖
-        </span>
+      {/* Top Left Greeting with Profile Picture */}
+      <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex items-center gap-3 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full border border-primary/10 shadow-sm z-20 group">
+        <div 
+          className="relative cursor-pointer" 
+          onClick={() => document.getElementById('profile-upload')?.click()}
+        >
+          <Avatar className="h-10 w-10 border-2 border-primary/20 transition-transform group-hover:scale-105">
+            <AvatarImage src={profileImage} className="object-cover animate-fade-in" />
+            <AvatarFallback className="bg-primary/10 text-primary">
+              {displayName.charAt(0).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-1 shadow-sm border border-primary/10 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Camera className="w-3 h-3 text-primary" />
+          </div>
+          <input 
+            id="profile-upload" 
+            type="file" 
+            accept="image/*" 
+            className="hidden" 
+            onChange={handleProfileImageChange}
+          />
+        </div>
+        <div className="flex flex-col">
+          <span className="font-headline text-sm sm:text-base text-primary font-medium tracking-wide">
+            Hello, {displayName} 💖
+          </span>
+        </div>
       </div>
 
       {/* Top Right Sign Out */}
@@ -138,7 +181,7 @@ export function MemoryCalendar() {
         </Button>
       </div>
 
-      <header className="flex flex-col items-center gap-6 pt-20 sm:pt-8">
+      <header className="flex flex-col items-center gap-6 pt-24 sm:pt-12">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
             Memory Calendar <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
