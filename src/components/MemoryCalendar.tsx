@@ -108,61 +108,64 @@ export function MemoryCalendar() {
   const userName = user.displayName || user.email?.split('@')[0] || 'Friend';
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in">
-      <header className="flex flex-col sm:flex-row items-center justify-between gap-6">
-        <div className="space-y-1 text-center sm:text-left">
-          <h1 className="text-4xl sm:text-5xl font-headline text-primary flex items-center justify-center sm:justify-start gap-3">
-            Memory Calendar <Heart className="w-8 h-8 fill-primary text-primary" />
+    <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative">
+      {/* Top Right Sign Out Section */}
+      <div className="absolute top-4 right-4 sm:top-8 sm:right-8 flex items-center gap-4 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full border border-primary/10 shadow-sm z-20">
+        <div className="hidden sm:flex items-center gap-2 text-primary/70 font-medium">
+          <UserIcon className="w-4 h-4" />
+          <span className="font-headline text-sm">Hi, {userName}</span>
+        </div>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={handleSignOut}
+          className="text-muted-foreground hover:text-destructive transition-colors h-8 px-2 sm:px-3"
+        >
+          <LogOut className="w-4 h-4 sm:mr-2" />
+          <span className="hidden sm:inline">Sign Out</span>
+        </Button>
+      </div>
+
+      <header className="flex flex-col items-center gap-6 pt-12 sm:pt-0">
+        <div className="text-center space-y-2">
+          <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
+            Memory Calendar <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
           </h1>
-          <div className="flex items-center justify-center sm:justify-start gap-2 text-primary/70 font-medium">
-             <UserIcon className="w-4 h-4" />
-             <p className="font-headline text-lg">Hello, {userName}</p>
-          </div>
+          <p className="text-muted-foreground italic font-light">Every romantic moment deserves a place in time.</p>
         </div>
         
-        <div className="flex flex-col items-center sm:items-end gap-3">
-          <div className="flex items-center gap-2 bg-white/50 backdrop-blur-md p-2 rounded-full shadow-sm border border-primary/10">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={handlePrevMonth}
-              className="rounded-full hover:bg-primary/10 text-primary"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </Button>
-            <h2 className="text-xl font-headline font-semibold text-primary px-4 min-w-[160px] text-center">
-              {format(currentDate, 'MMMM yyyy')}
-            </h2>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={handleNextMonth}
-              className="rounded-full hover:bg-primary/10 text-primary"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </Button>
-          </div>
+        <div className="flex items-center gap-2 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
           <Button 
             variant="ghost" 
-            size="sm" 
-            onClick={handleSignOut}
-            className="text-muted-foreground hover:text-destructive transition-colors"
+            size="icon" 
+            onClick={handlePrevMonth}
+            className="rounded-full hover:bg-primary/10 text-primary"
           >
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign Out
+            <ChevronLeft className="w-5 h-5" />
+          </Button>
+          <h2 className="text-xl sm:text-2xl font-headline font-semibold text-primary px-4 min-w-[180px] sm:min-w-[220px] text-center">
+            {format(currentDate, 'MMMM yyyy')}
+          </h2>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleNextMonth}
+            className="rounded-full hover:bg-primary/10 text-primary"
+          >
+            <ChevronRight className="w-5 h-5" />
           </Button>
         </div>
       </header>
 
-      <Card className="relative overflow-hidden border-none shadow-xl bg-white/60 backdrop-blur-md rounded-3xl min-h-[400px]">
+      <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 backdrop-blur-md rounded-[2rem] min-h-[400px]">
         {isMemoriesLoading && (
           <div className="absolute inset-0 z-50 bg-white/40 backdrop-blur-[1px] flex items-center justify-center">
              <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>
         )}
-        <div className="calendar-grid border-b border-primary/5">
+        <div className="calendar-grid border-b border-primary/5 bg-primary/5">
           {weekDays.map(day => (
-            <div key={day} className="py-4 text-center text-sm font-semibold text-primary/60 tracking-wider uppercase">
+            <div key={day} className="py-4 text-center text-xs sm:text-sm font-semibold text-primary/60 tracking-wider uppercase">
               {day}
             </div>
           ))}
@@ -181,14 +184,14 @@ export function MemoryCalendar() {
                 onClick={() => handleDateClick(day)}
                 className={cn(
                   "relative aspect-square sm:aspect-[4/3] p-1 sm:p-2 cursor-pointer transition-all duration-300 group overflow-hidden border-r border-b border-primary/5",
-                  !isCurrentMonth && "bg-muted/30 opacity-40",
+                  !isCurrentMonth && "bg-muted/10 opacity-30 grayscale",
                   isCurrentMonth && "hover:bg-primary/5 bg-white/30"
                 )}
               >
                 <div className="flex justify-between items-start z-10 relative">
                   <span className={cn(
-                    "text-sm font-medium w-7 h-7 flex items-center justify-center rounded-full transition-colors",
-                    isToday ? "bg-primary text-white shadow-md" : "text-muted-foreground group-hover:text-primary",
+                    "text-xs sm:text-sm font-medium w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full transition-all",
+                    isToday ? "bg-primary text-white shadow-lg scale-110" : "text-muted-foreground group-hover:text-primary",
                     !isCurrentMonth && "text-muted-foreground/50"
                   )}>
                     {format(day, 'd')}
@@ -201,12 +204,12 @@ export function MemoryCalendar() {
                       <img 
                         src={memory.imageData} 
                         alt="" 
-                        className="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
+                        className="w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
                       />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                    <div className="absolute bottom-1 sm:bottom-2 left-1 sm:left-2 right-1 sm:right-2">
-                      <p className="text-[10px] sm:text-xs text-white line-clamp-1 sm:line-clamp-2 font-medium drop-shadow-md">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
+                    <div className="absolute bottom-1 sm:bottom-3 left-1 sm:left-3 right-1 sm:right-3">
+                      <p className="text-[10px] sm:text-xs text-white line-clamp-1 sm:line-clamp-2 font-medium drop-shadow-md leading-tight">
                         {memory.caption}
                       </p>
                     </div>
@@ -227,8 +230,8 @@ export function MemoryCalendar() {
         onDelete={onDeleteMemory}
       />
 
-      <footer className="text-center text-muted-foreground/60 text-sm py-8 font-light tracking-wide">
-        &copy; {new Date().getFullYear()} Memory Calendar &bull; Every Moment Matters
+      <footer className="text-center text-muted-foreground/60 text-sm py-12 font-light tracking-widest uppercase">
+        &bull; Crafted with love &bull; {new Date().getFullYear()} &bull;
       </footer>
     </div>
   );
