@@ -275,8 +275,8 @@ export function MemoryCalendar() {
 
     return (
       <div className="grid grid-cols-7 gap-[1px] bg-primary/5 p-2 rounded-xl">
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => (
-          <div key={d} className="text-[8px] text-center font-bold text-primary/40 pb-1">{d}</div>
+        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, idx) => (
+          <div key={`${d}-${idx}`} className="text-[8px] text-center font-bold text-primary/40 pb-1">{d}</div>
         ))}
         {days.map(d => {
           const dStr = format(d, 'yyyy-MM-dd');
