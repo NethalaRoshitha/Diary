@@ -14,7 +14,7 @@ import {
   isSameMonth, 
   isSameDay
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, Sparkles, Camera, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, Sparkles, Camera, Play, Eye, Edit2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -41,6 +41,7 @@ export function MemoryCalendar() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSlideshowOpen, setIsSlideshowOpen] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [profileImage, setProfileImage] = useState<string>('');
 
@@ -91,8 +92,18 @@ export function MemoryCalendar() {
 
   const handleDateClick = (date: Date) => {
     if (!user) return;
-    setSelectedDate(format(date, 'yyyy-MM-dd'));
-    setIsModalOpen(true);
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const hasMemory = !!memories[dateStr];
+
+    if (isEditMode || hasMemory) {
+      setSelectedDate(dateStr);
+      setIsModalOpen(true);
+    } else {
+      toast({
+        title: "View Mode Active",
+        description: "Tap 'View Mode' to switch to Edit Mode and add new memories!",
+      });
+    }
   };
 
   const onSaveMemory = (memoryData: Omit<Memory, 'ownerId'>) => {
@@ -199,7 +210,18 @@ export function MemoryCalendar() {
       </div>
 
       {/* Top Right Actions */}
-      <div className="absolute top-4 right-4 sm:top-8 sm:right-8 z-20 flex gap-2">
+      <div className="absolute top-4 right-4 sm:top-8 sm:right-8 z-20 flex flex-wrap justify-end gap-2">
+        <Button
+          onClick={() => setIsEditMode(!isEditMode)}
+          className={cn(
+            "rounded-full h-10 px-5 transition-all",
+            isEditMode ? "bg-primary text-white shadow-lg" : "bg-white/40 backdrop-blur-md border border-primary/10 text-primary hover:bg-primary/5"
+          )}
+        >
+          {isEditMode ? <Edit2 className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+          <span className="font-medium">{isEditMode ? "Edit Mode ON" : "View Mode"}</span>
+        </Button>
+        
         {memoriesList && memoriesList.length > 0 && (
           <Button
             onClick={handleOpenSlideshow}
@@ -220,7 +242,7 @@ export function MemoryCalendar() {
         </Button>
       </div>
 
-      <header className="flex flex-col items-center gap-6 pt-24 sm:pt-12">
+      <header className="flex flex-col items-center gap-6 pt-32 sm:pt-20">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
             Memory Calendar <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
@@ -330,6 +352,7 @@ export function MemoryCalendar() {
         existingMemory={selectedDate ? memories[selectedDate] : undefined}
         onSave={onSaveMemory}
         onDelete={onDeleteMemory}
+        isEditMode={isEditMode}
       />
 
       <Slideshow 
