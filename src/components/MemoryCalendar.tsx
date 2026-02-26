@@ -87,6 +87,47 @@ export function MemoryCalendar() {
     return map;
   }, [memoriesList]);
 
+  // Calculate Monthly Mood Summary
+  const moodSummary = React.useMemo(() => {
+    if (!memoriesList) return null;
+    
+    const currentMonthStr = format(currentDate, 'yyyy-MM');
+    const monthMemories = memoriesList.filter(m => m.date.startsWith(currentMonthStr) && m.mood);
+    
+    if (monthMemories.length === 0) return null;
+    
+    const counts: Record<string, number> = {};
+    monthMemories.forEach(m => {
+      if (m.mood) {
+        counts[m.mood] = (counts[m.mood] || 0) + 1;
+      }
+    });
+    
+    let topMood = '';
+    let maxCount = 0;
+    
+    Object.entries(counts).forEach(([mood, count]) => {
+      if (count > maxCount) {
+        maxCount = count;
+        topMood = mood;
+      }
+    });
+
+    const moodNames: Record<string, string> = {
+      '😊': 'Happy',
+      '😢': 'Sad',
+      '😍': 'In Love',
+      '😴': 'Tired',
+      '😡': 'Angry'
+    };
+
+    return {
+      topMood,
+      count: maxCount,
+      name: moodNames[topMood] || 'Vibing',
+    };
+  }, [memoriesList, currentDate]);
+
   const handlePrevMonth = () => setCurrentDate(subMonths(currentDate, 1));
   const handleNextMonth = () => setCurrentDate(addMonths(currentDate, 1));
 
@@ -95,27 +136,17 @@ export function MemoryCalendar() {
     const dateStr = format(date, 'yyyy-MM-dd');
     setSelectedDate(dateStr);
     setIsModalOpen(true);
-    
-    if (!isEditMode && !memories[dateStr]) {
-      // Still show a toast as a hint, but open the modal anyway
-      toast({
-        title: "Viewing Empty Date",
-        description: "Enable 'Edit Mode' to add a memory for this day!",
-      });
-    }
   };
 
   const onSaveMemory = (memoryData: Omit<Memory, 'ownerId'>) => {
     if (!user || !firestore) return;
     const memoryRef = doc(firestore, 'users', user.uid, 'memories', memoryData.date);
     
-    // Ensure we don't pass undefined values to Firestore
     const cleanData: any = {
       ...memoryData,
       ownerId: user.uid
     };
     
-    // Filter out any undefined keys
     Object.keys(cleanData).forEach(key => {
       if (cleanData[key] === undefined) {
         delete cleanData[key];
@@ -249,7 +280,7 @@ export function MemoryCalendar() {
           <p className="text-muted-foreground italic font-light">Every romantic moment deserves a place in time.</p>
         </div>
         
-        <div className="flex flex-col sm:flex-row items-center gap-4">
+        <div className="flex flex-col items-center gap-4">
           <div className="flex items-center gap-2 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
             <Button 
               variant="ghost" 
@@ -270,6 +301,28 @@ export function MemoryCalendar() {
             >
               <ChevronRight className="w-5 h-5" />
             </Button>
+          </div>
+
+          {/* Mood Summary Section */}
+          <div className="animate-fade-in transition-all duration-500">
+            <div className="px-6 py-2 rounded-full border border-primary/10 bg-white/40 backdrop-blur-md shadow-sm">
+              {moodSummary ? (
+                <p className="text-sm sm:text-base text-primary font-medium flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-accent" />
+                  {format(currentDate, 'MMMM')} Mood: 
+                  <span className="font-bold underline decoration-accent/30 decoration-2 underline-offset-4">
+                    Mostly {moodSummary.name} {moodSummary.topMood}
+                  </span>
+                  <span className="text-muted-foreground font-light text-xs italic ml-1">
+                    ({moodSummary.count} {moodSummary.count === 1 ? 'day' : 'days'})
+                  </span>
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground font-light italic flex items-center gap-2">
+                  No mood data for {format(currentDate, 'MMMM')} yet.
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </header>
