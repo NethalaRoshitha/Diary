@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * FIREBASE SECURITY RULES DOCUMENTATION
+     *
+     * Core Philosophy:
+     * This ruleset implements a strict User-Ownership model. Access is primarily controlled via 
+     * path-based authorization where data is siloed under unique user identifiers.
+     *
+     * Data Structure:
+     * All application data is hierarchical. User profiles are stored at the root (/users/{userId}),
+     * and user-specific entities like 'Memories' are stored in subcollections (/users/{userId}/memories).
+     *
+     * Key Security Decisions:
+     * 1. Authorization Independence: Every document is expected to contain a denormalized 
+     *    'ownerId' or 'id' field that matches the path UID. Rules verify both the path and the 
+     *    internal data for maximum security.
+     * 2. Private by Default: No public read or write access is permitted. All operations 
+     *    require a valid Firebase Authentication token.
+     * 3. Prototyping Flexibility: While authorization is strictly enforced based on ownership, 
+     *    the specific shape of the data (attributes like 'caption' or 'imageData') is not 
+     *    validated to allow for rapid frontend iteration.
+     * 4. Relational Integrity: On creation, documents must correctly set their ownership 
+     *    fields to match the authenticated user. These fields are made immutable during updates.
+     */
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Checks ownership and ensures the document exists for state-changing operations. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** @description Validates that the ownerId in the document matches the path userId on creation. */
+    function isValidOwnerField(userId) {
+      return request.resource.data.ownerId == userId;
+    }
+
+    /** @description Ensures the ownership field cannot be changed during an update. */
+    function isOwnerImmutable() {
+      return request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for user profile documents. Controls self-registration and profile access.
+     * @path /users/{userId}
+     * @allow (create) if the user is authenticated and the document ID matches their UID.
+     * @deny (list) listing users is prohibited to prevent user enumeration.
+     * @principle Self-creation and strict path-based ownership.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for individual user memories. Each memory is private to its creator.
+       * @path /users/{userId}/memories/{memoryId}
+       * @allow (list) if the user is requesting their own subcollection.
+       * @deny (create) if the 'ownerId' in the data does not match the 'userId' in the path.
+       * @principle Path-based authorization with denormalized ownership validation.
+       */
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidOwnerField(userId);
+        allow update: if isExistingOwner(userId) && isOwnerImmutable();
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    // --- Default Deny ---
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
