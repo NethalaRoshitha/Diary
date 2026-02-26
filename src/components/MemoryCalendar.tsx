@@ -126,11 +126,12 @@ export function MemoryCalendar() {
     const handleHashChange = () => {
       const hash = window.location.hash || '#month';
       const mappedView = viewMap[hash];
-      if (mappedView && mappedView !== view) {
+      if (mappedView) {
         setView(mappedView);
       }
     };
 
+    // Initialize routing
     if (window.location.hash) {
       handleHashChange();
     } else {
@@ -432,7 +433,7 @@ export function MemoryCalendar() {
                 <SheetTitle className="text-3xl font-headline text-primary flex items-center gap-2">My Diary <Heart className="w-6 h-6 fill-primary" /></SheetTitle>
               </SheetHeader>
               <div className="flex-1 px-4 space-y-2 py-4">
-                <NavItem icon={CalendarIcon} label="Present Slide" active={view === 'monthly'} onClick={() => navigateTo('monthly')} />
+                <NavItem icon={CalendarIcon} label="Monthly Calendar" active={view === 'monthly'} onClick={() => navigateTo('monthly')} />
                 <NavItem icon={Clock} label="Timeline" active={view === 'timeline'} onClick={() => navigateTo('timeline')} />
                 <NavItem icon={Grid} label="Whole Calendar" active={view === 'yearly'} onClick={() => navigateTo('yearly')} />
                 <NavItem icon={Award} label="Yearly Report" active={view === 'yearly-report'} onClick={() => navigateTo('yearly-report')} />
