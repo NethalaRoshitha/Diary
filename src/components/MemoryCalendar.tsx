@@ -273,26 +273,31 @@ export function MemoryCalendar() {
     const days = eachDayOfInterval({ start: sDate, end: eDate });
 
     return (
-      <div className="grid grid-cols-7 gap-[1px] bg-primary/5 p-2 rounded-xl">
+      <div className="grid grid-cols-7 gap-[2px] bg-primary/5 p-2 rounded-xl">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, idx) => (
-          <div key={`${d}-${idx}`} className="text-[8px] text-center font-bold text-primary/40 pb-1">{d}</div>
+          <div key={`${d}-${idx}`} className="text-[7px] text-center font-bold text-primary/40 pb-1">{d}</div>
         ))}
         {days.map(d => {
           const dStr = format(d, 'yyyy-MM-dd');
           const hasMemory = memories[dStr];
           const isCurrentMonth = isSameMonth(d, mStart);
+          const isToday = isSameDay(d, new Date());
           return (
             <div 
               key={dStr} 
               className={cn(
                 "aspect-square rounded-[2px] flex items-center justify-center transition-all",
                 isCurrentMonth ? "bg-white/50" : "bg-transparent opacity-0",
-                hasMemory && isCurrentMonth ? "bg-primary text-white" : "text-primary/40"
+                hasMemory && isCurrentMonth ? "bg-primary/20" : "text-primary/40",
+                isToday && "ring-1 ring-primary/50"
               )}
             >
               {isCurrentMonth && (
-                <span className="text-[7px]">
-                  {hasMemory && hasMemory.mood ? hasMemory.mood : format(d, 'd')}
+                <span className={cn(
+                  "text-[6px] font-medium",
+                  hasMemory ? "text-primary font-bold" : "text-primary/40"
+                )}>
+                  {format(d, 'd')}
                 </span>
               )}
             </div>
@@ -549,37 +554,47 @@ export function MemoryCalendar() {
 
         {/* Year View Container */}
         {view === 'yearly' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-fade-in">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 animate-fade-in">
             {yearMonths.map((month) => {
               const monthStr = format(month, 'yyyy-MM');
               const monthMemories = memoriesList?.filter(m => m.date.startsWith(monthStr)) || [];
               const memoryCount = monthMemories.length;
+              const isTodayMonth = isSameMonth(month, new Date());
 
               return (
                 <Card 
                   key={monthStr} 
-                  className="hover:shadow-xl transition-all cursor-pointer border-none bg-white/80 backdrop-blur-md overflow-hidden rounded-3xl group h-full"
+                  className={cn(
+                    "hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer border-none bg-white/80 backdrop-blur-md overflow-hidden rounded-[2rem] group flex flex-col",
+                    isTodayMonth && "ring-2 ring-primary ring-offset-2"
+                  )}
                   onClick={() => {
                     setCurrentDate(month);
                     setView('monthly');
                   }}
                 >
-                  <CardHeader className="bg-primary/5 py-4 flex flex-row items-center justify-between border-b border-primary/5">
+                  <CardHeader className={cn(
+                    "py-4 flex flex-row items-center justify-between border-b border-primary/5 transition-colors",
+                    isTodayMonth ? "bg-primary/10" : "bg-primary/5"
+                  )}>
                     <CardTitle className="text-lg font-headline text-primary">
                       {format(month, 'MMMM')}
                     </CardTitle>
-                    {memoryCount > 0 && (
-                      <div className="bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded-full font-bold">
-                        {memoryCount}
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {memoryCount > 0 && (
+                        <>
+                          <Heart className="w-3.5 h-3.5 text-primary fill-primary animate-pulse" />
+                          <span className="text-[10px] font-bold text-primary/60">{memoryCount}</span>
+                        </>
+                      )}
+                    </div>
                   </CardHeader>
-                  <CardContent className="p-4">
+                  <CardContent className="p-4 flex-1 flex flex-col justify-between gap-4">
                     <MiniCalendar monthDate={month} />
                     {monthMemories.length > 0 && (
-                      <div className="mt-4 flex -space-x-2 overflow-hidden justify-center">
+                      <div className="flex -space-x-2 overflow-hidden justify-center items-center h-10">
                         {monthMemories.filter(m => m.imageData).slice(0, 3).map((m, idx) => (
-                          <Avatar key={idx} className="border-2 border-white shadow-sm h-10 w-10">
+                          <Avatar key={idx} className="border-2 border-white shadow-sm h-8 w-8 hover:z-10 transition-transform hover:scale-110">
                             <AvatarImage src={m.imageData} className="object-cover" />
                             <AvatarFallback>M</AvatarFallback>
                           </Avatar>
