@@ -1,0 +1,144 @@
+
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { ImagePlus, Trash2, X } from 'lucide-react';
+import { Memory } from '@/lib/types';
+import { format, parseISO } from 'date-fns';
+
+interface MemoryModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  date: string | null;
+  existingMemory?: Memory;
+  onSave: (memory: Memory) => void;
+  onDelete: (date: string) => void;
+}
+
+export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onDelete }: MemoryModalProps) {
+  const [caption, setCaption] = useState('');
+  const [image, setImage] = useState('');
+  const [preview, setPreview] = useState('');
+
+  useEffect(() => {
+    if (existingMemory) {
+      setCaption(existingMemory.caption);
+      setImage(existingMemory.image);
+      setPreview(existingMemory.image);
+    } else {
+      setCaption('');
+      setImage('');
+      setPreview('');
+    }
+  }, [existingMemory, isOpen]);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        setImage(result);
+        setPreview(result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSave = () => {
+    if (date) {
+      onSave({ date, caption, image });
+      onClose();
+    }
+  };
+
+  if (!date) return null;
+
+  const formattedDate = format(parseISO(date), 'MMMM do, yyyy');
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-[425px] rounded-2xl overflow-hidden border-none shadow-2xl bg-white/95 backdrop-blur-sm">
+        <DialogHeader>
+          <DialogTitle className="text-2xl font-headline text-primary">
+            Memory for {formattedDate}
+          </DialogTitle>
+        </DialogHeader>
+        
+        <div className="grid gap-6 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="image-upload" className="text-muted-foreground flex items-center gap-2">
+              <ImagePlus className="w-4 h-4" /> Capture the moment
+            </Label>
+            <div 
+              className="relative aspect-video rounded-xl border-2 border-dashed border-primary/20 bg-primary/5 flex items-center justify-center overflow-hidden cursor-pointer hover:bg-primary/10 transition-colors group"
+              onClick={() => document.getElementById('image-upload')?.click()}
+            >
+              {preview ? (
+                <>
+                  <img src={preview} alt="Preview" className="w-full h-full object-cover animate-fade-in" />
+                  <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <p className="text-white text-sm font-medium">Change Image</p>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center p-4">
+                  <ImagePlus className="w-10 h-10 mx-auto mb-2 text-primary/40" />
+                  <p className="text-sm text-primary/60">Click to upload an image</p>
+                </div>
+              )}
+              <input 
+                id="image-upload" 
+                type="file" 
+                accept="image/*" 
+                className="hidden" 
+                onChange={handleImageChange}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="caption" className="text-muted-foreground">Short Caption</Label>
+            <Textarea
+              id="caption"
+              placeholder="What made this day special?"
+              className="resize-none rounded-xl focus-visible:ring-primary/50"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              maxLength={100}
+            />
+          </div>
+        </div>
+
+        <DialogFooter className="flex sm:justify-between items-center gap-2">
+          {existingMemory && (
+            <Button 
+              variant="ghost" 
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full"
+              onClick={() => {
+                onDelete(date);
+                onClose();
+              }}
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete
+            </Button>
+          )}
+          <div className="flex gap-2 ml-auto">
+            <Button variant="outline" onClick={onClose} className="rounded-full border-primary/20">
+              Cancel
+            </Button>
+            <Button onClick={handleSave} className="rounded-full bg-primary hover:bg-primary/90">
+              Save Memory
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

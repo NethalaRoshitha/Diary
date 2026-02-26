@@ -1,0 +1,11 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-calendar",
+      "description": "A beautiful romantic desk with a calendar and flowers",
+      "imageUrl": "https://picsum.photos/seed/calendar/1200/600",
+      "imageHint": "romantic desk calendar"
+    }
+  ]
+}
