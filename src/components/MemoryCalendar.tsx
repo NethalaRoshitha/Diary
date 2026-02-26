@@ -109,24 +109,26 @@ export function MemoryCalendar() {
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative">
+      {/* Top Left Username Section */}
+      <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex items-center gap-2 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full border border-primary/10 shadow-sm z-20">
+        <UserIcon className="w-4 h-4 text-primary/70" />
+        <span className="font-headline text-sm text-primary/70 font-medium">{userName}</span>
+      </div>
+
       {/* Top Right Sign Out Section */}
-      <div className="absolute top-4 right-4 sm:top-8 sm:right-8 flex items-center gap-4 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full border border-primary/10 shadow-sm z-20">
-        <div className="hidden sm:flex items-center gap-2 text-primary/70 font-medium">
-          <UserIcon className="w-4 h-4" />
-          <span className="font-headline text-sm">Hi, {userName}</span>
-        </div>
+      <div className="absolute top-4 right-4 sm:top-8 sm:right-8 z-20">
         <Button 
           variant="ghost" 
           size="sm" 
           onClick={handleSignOut}
-          className="text-muted-foreground hover:text-destructive transition-colors h-8 px-2 sm:px-3"
+          className="bg-white/40 backdrop-blur-md rounded-full border border-primary/10 shadow-sm text-muted-foreground hover:text-destructive transition-colors h-9 px-4"
         >
-          <LogOut className="w-4 h-4 sm:mr-2" />
-          <span className="hidden sm:inline">Sign Out</span>
+          <LogOut className="w-4 h-4 mr-2" />
+          <span>Sign Out</span>
         </Button>
       </div>
 
-      <header className="flex flex-col items-center gap-6 pt-12 sm:pt-0">
+      <header className="flex flex-col items-center gap-6 pt-16 sm:pt-4">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
             Memory Calendar <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
