@@ -98,7 +98,21 @@ export function MemoryCalendar() {
   const onSaveMemory = (memoryData: Omit<Memory, 'ownerId'>) => {
     if (!user || !firestore) return;
     const memoryRef = doc(firestore, 'users', user.uid, 'memories', memoryData.date);
-    setDocumentNonBlocking(memoryRef, { ...memoryData, ownerId: user.uid }, { merge: true });
+    
+    // Ensure we don't pass undefined values to Firestore
+    const cleanData: any = {
+      ...memoryData,
+      ownerId: user.uid
+    };
+    
+    // Filter out any undefined keys
+    Object.keys(cleanData).forEach(key => {
+      if (cleanData[key] === undefined) {
+        delete cleanData[key];
+      }
+    });
+
+    setDocumentNonBlocking(memoryRef, cleanData, { merge: true });
   };
 
   const onDeleteMemory = (date: string) => {
@@ -152,9 +166,6 @@ export function MemoryCalendar() {
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  // All memories with images for the slideshow
-  const memoriesWithImages = memoriesList?.filter(m => m.imageData) || [];
-
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative">
       {/* Top Left Greeting with Profile Picture */}
@@ -182,7 +193,7 @@ export function MemoryCalendar() {
         </div>
         <div className="flex flex-col">
           <span className="font-headline text-sm sm:text-base text-primary font-medium tracking-wide">
-            Hello, {displayName} 💖
+            {displayName} 💖
           </span>
         </div>
       </div>
@@ -257,7 +268,7 @@ export function MemoryCalendar() {
         </div>
         
         <div className="calendar-grid">
-          {calendarDays.map((day, idx) => {
+          {calendarDays.map((day) => {
             const dateStr = format(day, 'yyyy-MM-dd');
             const memory = memories[dateStr];
             const isToday = isSameDay(day, new Date());
@@ -324,7 +335,7 @@ export function MemoryCalendar() {
       <Slideshow 
         isOpen={isSlideshowOpen}
         onClose={() => setIsSlideshowOpen(false)}
-        memories={memoriesWithImages}
+        memories={memoriesList?.filter(m => m.imageData) || []}
       />
 
       <footer className="text-center text-muted-foreground/60 text-sm py-12 font-light tracking-widest uppercase">

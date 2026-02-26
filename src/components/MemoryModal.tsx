@@ -30,9 +30,9 @@ export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onD
 
   useEffect(() => {
     if (existingMemory) {
-      setCaption(existingMemory.caption);
-      setImageData(existingMemory.imageData);
-      setPreview(existingMemory.imageData);
+      setCaption(existingMemory.caption || '');
+      setImageData(existingMemory.imageData || '');
+      setPreview(existingMemory.imageData || '');
       setMood(existingMemory.mood);
     } else {
       setCaption('');
@@ -57,7 +57,18 @@ export function MemoryModal({ isOpen, onClose, date, existingMemory, onSave, onD
 
   const handleSave = () => {
     if (date) {
-      onSave({ date, caption, imageData, mood });
+      // Create memory object, explicitly handling mood to avoid 'undefined' in Firestore
+      const memoryToSave: any = { 
+        date, 
+        caption: caption || "", 
+        imageData: imageData || "" 
+      };
+      
+      if (mood) {
+        memoryToSave.mood = mood;
+      }
+      
+      onSave(memoryToSave);
       onClose();
     }
   };
