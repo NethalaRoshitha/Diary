@@ -32,7 +32,10 @@ import {
   Menu,
   Calendar as CalendarIcon,
   Grid,
-  User as UserIcon
+  User as UserIcon,
+  BarChart3,
+  TrendingUp,
+  PieChart
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,6 +43,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 import { Memory } from '@/lib/types';
 import { MemoryModal } from './MemoryModal';
 import { Slideshow } from './Slideshow';
@@ -57,7 +61,15 @@ import { collection, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile } from 'firebase/auth';
 
-type ViewType = 'monthly' | 'yearly' | 'profile';
+type ViewType = 'monthly' | 'yearly' | 'profile' | 'dashboard';
+
+const MOODS_LIST = [
+  { emoji: '😊', name: 'Happy' },
+  { emoji: '😢', name: 'Sad' },
+  { emoji: '😍', name: 'In Love' },
+  { emoji: '😴', name: 'Tired' },
+  { emoji: '😡', name: 'Angry' }
+];
 
 export function MemoryCalendar() {
   const { user, isUserLoading, auth, firestore } = useFirebase();
@@ -125,46 +137,44 @@ export function MemoryCalendar() {
     return map;
   }, [memoriesList]);
 
-  // Calculate Monthly Mood Summary
-  const moodSummary = React.useMemo(() => {
+  // Comprehensive Analytics for the Dashboard
+  const analytics = React.useMemo(() => {
     if (!memoriesList) return null;
     
     const currentMonthStr = format(currentDate, 'yyyy-MM');
     const monthMemories = memoriesList.filter(m => m.date.startsWith(currentMonthStr) && m.mood);
     
-    if (monthMemories.length === 0) return null;
-    
-    const counts: Record<string, number> = {};
-    monthMemories.forEach(m => {
-      if (m.mood) {
-        counts[m.mood] = (counts[m.mood] || 0) + 1;
-      }
-    });
-    
-    let topMood = '';
-    let maxCount = 0;
-    
-    Object.entries(counts).forEach(([mood, count]) => {
-      if (count > maxCount) {
-        maxCount = count;
-        topMood = mood;
-      }
+    const stats = MOODS_LIST.map(m => {
+      const count = monthMemories.filter(mem => mem.mood === m.emoji).length;
+      return {
+        ...m,
+        count,
+        percentage: monthMemories.length > 0 ? (count / monthMemories.length) * 100 : 0
+      };
     });
 
-    const moodNames: Record<string, string> = {
-      '😊': 'Happy',
-      '😢': 'Sad',
-      '😍': 'In Love',
-      '😴': 'Tired',
-      '😡': 'Angry'
-    };
+    const sortedStats = [...stats].sort((a, b) => b.count - a.count);
+    const topMood = sortedStats[0].count > 0 ? sortedStats[0] : null;
 
     return {
+      totalEntries: monthMemories.length,
+      stats,
       topMood,
-      count: maxCount,
-      name: moodNames[topMood] || 'Vibing',
     };
   }, [memoriesList, currentDate]);
+
+  // Monthly Mood Summary for header
+  const moodSummary = React.useMemo(() => {
+    if (!analytics || analytics.totalEntries === 0) return null;
+    const top = analytics.topMood;
+    if (!top) return null;
+
+    return {
+      topMood: top.emoji,
+      count: top.count,
+      name: top.name,
+    };
+  }, [analytics]);
 
   const handlePrevMonth = () => setCurrentDate(subMonths(currentDate, 1));
   const handleNextMonth = () => setCurrentDate(addMonths(currentDate, 1));
@@ -340,6 +350,12 @@ export function MemoryCalendar() {
                   onClick={() => setView('yearly')} 
                 />
                 <NavItem 
+                  icon={BarChart3} 
+                  label="Mood Dashboard" 
+                  active={view === 'dashboard'} 
+                  onClick={() => setView('dashboard')} 
+                />
+                <NavItem 
                   icon={UserIcon} 
                   label="Profile" 
                   active={view === 'profile'} 
@@ -358,17 +374,15 @@ export function MemoryCalendar() {
           </SheetContent>
         </Sheet>
 
-        {/* Dynamic Greeting Text - Only in Calendar Views */}
-        {(view === 'monthly' || view === 'yearly') && (
-          <div className="bg-white/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
-            <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2 whitespace-nowrap">
-              Hello, {displayName} 💖
-            </p>
-          </div>
-        )}
+        {/* Dynamic Greeting Text */}
+        <div className="bg-white/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
+          <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2 whitespace-nowrap">
+            Hello, {displayName} 💖
+          </p>
+        </div>
       </div>
 
-      {/* Top Right Controls (View Mode Toggle & Slideshow) */}
+      {/* Top Right Controls */}
       <div className="fixed top-4 right-4 sm:top-8 sm:right-8 z-[60] flex items-center gap-2">
         {(view === 'monthly' || view === 'yearly') && (
           <>
@@ -406,7 +420,8 @@ export function MemoryCalendar() {
           <p className="text-muted-foreground italic font-light">Every romantic moment deserves a place in time.</p>
         </div>
         
-        {view === 'monthly' && (
+        {/* Date Selector and Mood Summary */}
+        {(view === 'monthly' || view === 'dashboard') && (
           <div className="flex flex-col items-center gap-4">
             <div className="flex items-center gap-2 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
               <Button 
@@ -605,6 +620,76 @@ export function MemoryCalendar() {
                 </Card>
               );
             })}
+          </div>
+        )}
+
+        {/* Mood Dashboard Container */}
+        {view === 'dashboard' && analytics && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fade-in">
+            {/* Summary Card */}
+            <Card className="md:col-span-1 border-none shadow-xl bg-white/80 backdrop-blur-md rounded-[2rem] p-8 flex flex-col justify-center text-center space-y-6">
+              <div className="space-y-2">
+                <p className="text-muted-foreground uppercase tracking-widest text-xs font-semibold">Total Entries</p>
+                <h3 className="text-6xl font-headline text-primary font-bold">{analytics.totalEntries}</h3>
+                <p className="text-sm text-muted-foreground">recorded in {format(currentDate, 'MMMM')}</p>
+              </div>
+              
+              <div className="pt-4 border-t border-primary/5">
+                <p className="text-muted-foreground uppercase tracking-widest text-xs font-semibold mb-4">Top Emotion</p>
+                {analytics.topMood ? (
+                  <div className="space-y-2">
+                    <span className="text-6xl block animate-bounce">{analytics.topMood.emoji}</span>
+                    <p className="text-2xl font-headline text-primary font-bold">{analytics.topMood.name}</p>
+                    <p className="text-sm text-muted-foreground">{analytics.topMood.count} days matching this mood</p>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground italic">No data recorded yet.</p>
+                )}
+              </div>
+            </Card>
+
+            {/* Bar Chart Card */}
+            <Card className="md:col-span-2 border-none shadow-xl bg-white/80 backdrop-blur-md rounded-[2rem] p-8 space-y-8">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-2xl font-headline text-primary flex items-center gap-2">
+                  <TrendingUp className="w-6 h-6" /> Mood Distribution
+                </CardTitle>
+                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground bg-primary/5 px-3 py-1 rounded-full">
+                  <PieChart className="w-3.5 h-3.5" /> Percentage View
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                {analytics.stats.map((stat) => (
+                  <div key={stat.emoji} className="space-y-2 group">
+                    <div className="flex justify-between items-end">
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl group-hover:scale-125 transition-transform">{stat.emoji}</span>
+                        <span className="font-medium text-primary/80">{stat.name}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-sm font-bold text-primary">{stat.count} days</span>
+                        <span className="text-[10px] text-muted-foreground ml-2">({Math.round(stat.percentage)}%)</span>
+                      </div>
+                    </div>
+                    
+                    {/* Simple HTML/CSS Bar Chart using Progress component */}
+                    <div className="relative h-4 w-full bg-primary/5 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-primary transition-all duration-1000 ease-out"
+                        style={{ width: `${stat.percentage}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-4 text-center">
+                <p className="text-xs text-muted-foreground italic">
+                  * Based on your self-reported moods for {format(currentDate, 'MMMM yyyy')}
+                </p>
+              </div>
+            </Card>
           </div>
         )}
 
