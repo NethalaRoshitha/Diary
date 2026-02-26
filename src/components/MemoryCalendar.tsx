@@ -12,12 +12,36 @@ import {
   endOfWeek, 
   eachDayOfInterval, 
   isSameMonth, 
-  isSameDay
+  isSameDay,
+  setMonth,
+  getYear,
+  startOfYear,
+  endOfYear,
+  eachMonthOfInterval
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Heart, Loader2, LogOut, Sparkles, Camera, Play, Eye, Edit2 } from 'lucide-react';
+import { 
+  ChevronLeft, 
+  ChevronRight, 
+  Heart, 
+  Loader2, 
+  LogOut, 
+  Sparkles, 
+  Camera, 
+  Play, 
+  Eye, 
+  Edit2, 
+  Menu,
+  Calendar as CalendarIcon,
+  Grid,
+  User as UserIcon,
+  X
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Memory } from '@/lib/types';
 import { MemoryModal } from './MemoryModal';
 import { Slideshow } from './Slideshow';
@@ -33,6 +57,9 @@ import {
 } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { updateProfile } from 'firebase/auth';
+
+type ViewType = 'monthly' | 'yearly' | 'profile';
 
 export function MemoryCalendar() {
   const { user, isUserLoading, auth, firestore } = useFirebase();
@@ -42,8 +69,10 @@ export function MemoryCalendar() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSlideshowOpen, setIsSlideshowOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [view, setView] = useState<ViewType>('monthly');
   const [displayName, setDisplayName] = useState('');
   const [profileImage, setProfileImage] = useState<string>('');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Hydrate the name and profile image from profile or localStorage
   useEffect(() => {
@@ -68,6 +97,17 @@ export function MemoryCalendar() {
         localStorage.setItem('memory_calendar_profile_image', result);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleUpdateName = async () => {
+    if (!user || !displayName.trim()) return;
+    try {
+      await updateProfile(user, { displayName: displayName.trim() });
+      localStorage.setItem('memory_calendar_user_name', displayName.trim());
+      toast({ title: "Profile Updated", description: "Your name has been updated successfully!" });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Update Failed", description: "Could not update your name." });
     }
   };
 
@@ -205,37 +245,86 @@ export function MemoryCalendar() {
     end: endDate,
   });
 
+  const yearMonths = eachMonthOfInterval({
+    start: startOfYear(currentDate),
+    end: endOfYear(currentDate)
+  });
+
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+  const NavItem = ({ icon: Icon, label, active, onClick }: { icon: any, label: string, active?: boolean, onClick: () => void }) => (
+    <button
+      onClick={() => { onClick(); setIsSidebarOpen(false); }}
+      className={cn(
+        "flex items-center gap-4 w-full p-4 rounded-2xl transition-all duration-300 group",
+        active 
+          ? "bg-primary text-white shadow-md" 
+          : "hover:bg-primary/5 text-muted-foreground hover:text-primary"
+      )}
+    >
+      <Icon className={cn("w-5 h-5", active ? "text-white" : "group-hover:scale-110 transition-transform")} />
+      <span className="font-medium">{label}</span>
+    </button>
+  );
+
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative">
-      {/* Top Left Greeting with Profile Picture */}
-      <div className="absolute top-4 left-4 sm:top-8 sm:left-8 flex items-center gap-3 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full border border-primary/10 shadow-sm z-20 group">
-        <div 
-          className="relative cursor-pointer" 
-          onClick={() => document.getElementById('profile-upload')?.click()}
-        >
-          <Avatar className="h-10 w-10 border-2 border-primary/20 transition-transform group-hover:scale-105">
-            <AvatarImage src={profileImage} className="object-cover animate-fade-in" />
-            <AvatarFallback className="bg-primary/10 text-primary">
-              {displayName.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-1 shadow-sm border border-primary/10 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Camera className="w-3 h-3 text-primary" />
-          </div>
-          <input 
-            id="profile-upload" 
-            type="file" 
-            accept="image/*" 
-            className="hidden" 
-            onChange={handleProfileImageChange}
-          />
-        </div>
-        <div className="flex flex-col">
-          <span className="font-headline text-sm sm:text-base text-primary font-medium tracking-wide">
-            {displayName} 💖
-          </span>
+    <div className="max-w-6xl mx-auto p-4 sm:p-8 space-y-8 animate-fade-in relative min-h-screen">
+      
+      {/* Top Left Menu Trigger */}
+      <div className="fixed top-4 left-4 sm:top-8 sm:left-8 z-[60]">
+        <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="bg-white/60 backdrop-blur-md rounded-full shadow-md border border-primary/10 hover:bg-white h-12 w-12 text-primary">
+              <Menu className="w-6 h-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-[300px] border-none bg-white/95 backdrop-blur-xl p-0">
+            <div className="h-full flex flex-col">
+              <SheetHeader className="p-8 pb-4">
+                <SheetTitle className="text-3xl font-headline text-primary flex items-center gap-2">
+                  Memories <Heart className="w-6 h-6 fill-primary" />
+                </SheetTitle>
+              </SheetHeader>
+              
+              <div className="flex-1 px-4 space-y-2 py-4">
+                <NavItem 
+                  icon={CalendarIcon} 
+                  label="Present Slide" 
+                  active={view === 'monthly'} 
+                  onClick={() => setView('monthly')} 
+                />
+                <NavItem 
+                  icon={Grid} 
+                  label="Whole Calendar" 
+                  active={view === 'yearly'} 
+                  onClick={() => setView('yearly')} 
+                />
+                <NavItem 
+                  icon={UserIcon} 
+                  label="Profile" 
+                  active={view === 'profile'} 
+                  onClick={() => setView('profile')} 
+                />
+              </div>
+
+              <div className="p-4 border-t border-primary/5">
+                <NavItem 
+                  icon={LogOut} 
+                  label="Logout" 
+                  onClick={handleSignOut} 
+                />
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+
+      {/* Greeting Display - Top Center-ish (shifted to accommodate menu) */}
+      <div className="flex justify-center pt-2 sm:pt-0">
+        <div className="bg-white/40 backdrop-blur-md px-6 py-2 rounded-full border border-primary/10 shadow-sm animate-fade-in">
+          <p className="font-headline text-primary font-medium tracking-wide flex items-center gap-2">
+            Hello, {displayName} 💖
+          </p>
         </div>
       </div>
 
@@ -244,35 +333,26 @@ export function MemoryCalendar() {
         <Button
           onClick={() => setIsEditMode(!isEditMode)}
           className={cn(
-            "rounded-full h-10 px-5 transition-all",
-            isEditMode ? "bg-primary text-white shadow-lg" : "bg-white/40 backdrop-blur-md border border-primary/10 text-primary hover:bg-primary/5"
+            "rounded-full h-10 px-5 transition-all shadow-sm",
+            isEditMode ? "bg-primary text-white" : "bg-white/40 backdrop-blur-md border border-primary/10 text-primary hover:bg-primary/5"
           )}
         >
           {isEditMode ? <Edit2 className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
-          <span className="font-medium">{isEditMode ? "Edit Mode Active" : "Switch to Edit Mode"}</span>
+          <span className="font-medium text-xs sm:text-sm">{isEditMode ? "Edit Mode" : "View Mode"}</span>
         </Button>
         
-        {memoriesList && memoriesList.length > 0 && (
+        {memoriesList && memoriesList.length > 0 && view === 'monthly' && (
           <Button
             onClick={handleOpenSlideshow}
             className="rounded-full bg-accent hover:bg-accent/90 text-white shadow-md border border-white/20 transition-all hover:scale-105 h-10 px-5"
           >
             <Play className="w-4 h-4 mr-2 fill-white" />
-            <span className="font-medium">Slideshow</span>
+            <span className="font-medium text-xs sm:text-sm">Slideshow</span>
           </Button>
         )}
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={handleSignOut}
-          className="bg-white/40 backdrop-blur-md rounded-full border border-primary/10 shadow-sm text-muted-foreground hover:text-destructive hover:bg-destructive/5 transition-all h-10 px-5"
-        >
-          <LogOut className="w-4 h-4 mr-2" />
-          <span className="font-medium">Logout</span>
-        </Button>
       </div>
 
-      <header className="flex flex-col items-center gap-6 pt-32 sm:pt-20">
+      <header className="flex flex-col items-center gap-6 pt-16 sm:pt-10">
         <div className="text-center space-y-2">
           <h1 className="text-4xl sm:text-6xl font-headline text-primary flex items-center justify-center gap-3">
             Memory Calendar <Heart className="w-8 h-8 sm:w-12 sm:h-12 fill-primary text-primary animate-pulse" />
@@ -280,122 +360,258 @@ export function MemoryCalendar() {
           <p className="text-muted-foreground italic font-light">Every romantic moment deserves a place in time.</p>
         </div>
         
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex items-center gap-2 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
+        {view === 'monthly' && (
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex items-center gap-2 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={handlePrevMonth}
+                className="rounded-full hover:bg-primary/10 text-primary"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+              <h2 className="text-xl sm:text-2xl font-headline font-semibold text-primary px-4 min-w-[180px] sm:min-w-[220px] text-center">
+                {format(currentDate, 'MMMM yyyy')}
+              </h2>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={handleNextMonth}
+                className="rounded-full hover:bg-primary/10 text-primary"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </Button>
+            </div>
+
+            {/* Mood Summary Section */}
+            <div className="animate-fade-in transition-all duration-500">
+              <div className="px-6 py-2 rounded-full border border-primary/10 bg-white/40 backdrop-blur-md shadow-sm">
+                {moodSummary ? (
+                  <p className="text-sm sm:text-base text-primary font-medium flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-accent" />
+                    {format(currentDate, 'MMMM')} Mood: 
+                    <span className="font-bold underline decoration-accent/30 decoration-2 underline-offset-4">
+                      Mostly {moodSummary.name} {moodSummary.topMood}
+                    </span>
+                    <span className="text-muted-foreground font-light text-xs italic ml-1">
+                      ({moodSummary.count} {moodSummary.count === 1 ? 'day' : 'days'})
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground font-light italic flex items-center gap-2">
+                    No mood data for {format(currentDate, 'MMMM')} yet.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {view === 'yearly' && (
+          <div className="flex items-center gap-4 bg-white/60 backdrop-blur-lg p-2 rounded-full shadow-lg border border-primary/10">
             <Button 
               variant="ghost" 
               size="icon" 
-              onClick={handlePrevMonth}
+              onClick={() => setCurrentDate(subMonths(currentDate, 12))}
               className="rounded-full hover:bg-primary/10 text-primary"
             >
               <ChevronLeft className="w-5 h-5" />
             </Button>
-            <h2 className="text-xl sm:text-2xl font-headline font-semibold text-primary px-4 min-w-[180px] sm:min-w-[220px] text-center">
-              {format(currentDate, 'MMMM yyyy')}
+            <h2 className="text-xl sm:text-2xl font-headline font-semibold text-primary px-4 min-w-[120px] text-center">
+              Year {getYear(currentDate)}
             </h2>
             <Button 
               variant="ghost" 
               size="icon" 
-              onClick={handleNextMonth}
+              onClick={() => setCurrentDate(addMonths(currentDate, 12))}
               className="rounded-full hover:bg-primary/10 text-primary"
             >
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
-
-          {/* Mood Summary Section */}
-          <div className="animate-fade-in transition-all duration-500">
-            <div className="px-6 py-2 rounded-full border border-primary/10 bg-white/40 backdrop-blur-md shadow-sm">
-              {moodSummary ? (
-                <p className="text-sm sm:text-base text-primary font-medium flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-accent" />
-                  {format(currentDate, 'MMMM')} Mood: 
-                  <span className="font-bold underline decoration-accent/30 decoration-2 underline-offset-4">
-                    Mostly {moodSummary.name} {moodSummary.topMood}
-                  </span>
-                  <span className="text-muted-foreground font-light text-xs italic ml-1">
-                    ({moodSummary.count} {moodSummary.count === 1 ? 'day' : 'days'})
-                  </span>
-                </p>
-              ) : (
-                <p className="text-sm text-muted-foreground font-light italic flex items-center gap-2">
-                  No mood data for {format(currentDate, 'MMMM')} yet.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
+        )}
       </header>
 
-      <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 backdrop-blur-md rounded-[2.5rem] min-h-[400px]">
-        {isMemoriesLoading && (
-          <div className="absolute inset-0 z-50 bg-white/40 backdrop-blur-[1px] flex items-center justify-center">
-             <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <main className="transition-all duration-500">
+        {view === 'monthly' && (
+          <Card className="relative overflow-hidden border-none shadow-2xl bg-white/60 backdrop-blur-md rounded-[2.5rem] min-h-[400px]">
+            {isMemoriesLoading && (
+              <div className="absolute inset-0 z-50 bg-white/40 backdrop-blur-[1px] flex items-center justify-center">
+                 <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            )}
+            <div className="calendar-grid border-b border-primary/5 bg-primary/5">
+              {weekDays.map(day => (
+                <div key={day} className="py-4 text-center text-xs sm:text-sm font-semibold text-primary/60 tracking-wider uppercase">
+                  {day}
+                </div>
+              ))}
+            </div>
+            
+            <div className="calendar-grid">
+              {calendarDays.map((day) => {
+                const dateStr = format(day, 'yyyy-MM-dd');
+                const memory = memories[dateStr];
+                const isToday = isSameDay(day, new Date());
+                const isCurrentMonth = isSameMonth(day, monthStart);
+
+                return (
+                  <div
+                    key={dateStr}
+                    onClick={() => handleDateClick(day)}
+                    className={cn(
+                      "relative aspect-square sm:aspect-[4/3] p-1 sm:p-2 cursor-pointer transition-all duration-300 group overflow-hidden border-r border-b border-primary/5",
+                      !isCurrentMonth && "bg-muted/10 opacity-30 grayscale",
+                      isCurrentMonth && "hover:bg-primary/5 bg-white/30"
+                    )}
+                  >
+                    <div className="flex justify-between items-start z-10 relative">
+                      <span className={cn(
+                        "text-xs sm:text-sm font-medium w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full transition-all",
+                        isToday ? "bg-primary text-white shadow-lg scale-110" : "text-muted-foreground group-hover:text-primary",
+                        !isCurrentMonth && "text-muted-foreground/50"
+                      )}>
+                        {format(day, 'd')}
+                      </span>
+                      
+                      {memory?.mood && (
+                        <span className="text-sm sm:text-lg animate-fade-in transition-transform group-hover:scale-125">
+                          {memory.mood}
+                        </span>
+                      )}
+                    </div>
+
+                    {memory && (
+                      <div className="absolute inset-0 z-0 animate-fade-in">
+                        {memory.imageData && (
+                          <img 
+                            src={memory.imageData} 
+                            alt="" 
+                            className="w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
+                          />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
+                        <div className="absolute bottom-1 sm:bottom-3 left-1 sm:left-3 right-1 sm:right-3">
+                          <p className="text-[10px] sm:text-xs text-white line-clamp-1 sm:line-clamp-2 font-medium drop-shadow-md leading-tight">
+                            {memory.caption}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+
+        {view === 'yearly' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-fade-in">
+            {yearMonths.map((month) => {
+              const monthStr = format(month, 'yyyy-MM');
+              const monthMemories = memoriesList?.filter(m => m.date.startsWith(monthStr)) || [];
+              const memoryCount = monthMemories.length;
+              const photoCount = monthMemories.filter(m => m.imageData).length;
+
+              return (
+                <Card 
+                  key={monthStr} 
+                  className="hover:shadow-xl transition-all cursor-pointer border-none bg-white/60 backdrop-blur-md overflow-hidden rounded-3xl group"
+                  onClick={() => {
+                    setCurrentDate(month);
+                    setView('monthly');
+                  }}
+                >
+                  <CardHeader className="bg-primary/5 pb-2">
+                    <CardTitle className="text-xl font-headline text-primary flex justify-between items-center">
+                      {format(month, 'MMMM')}
+                      {memoryCount > 0 && <span className="text-xs bg-primary/10 px-2 py-1 rounded-full font-sans">{memoryCount} moments</span>}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4 flex flex-col items-center gap-4">
+                    <div className="flex -space-x-3 overflow-hidden p-2">
+                      {monthMemories.filter(m => m.imageData).slice(0, 4).map((m, idx) => (
+                        <Avatar key={idx} className="border-2 border-white shadow-sm h-12 w-12 grayscale group-hover:grayscale-0 transition-all">
+                          <AvatarImage src={m.imageData} className="object-cover" />
+                          <AvatarFallback>M</AvatarFallback>
+                        </Avatar>
+                      ))}
+                      {photoCount > 4 && (
+                        <div className="h-12 w-12 rounded-full border-2 border-white bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
+                          +{photoCount - 4}
+                        </div>
+                      )}
+                      {photoCount === 0 && (
+                        <div className="h-12 w-12 rounded-full border-2 border-dashed border-primary/20 flex items-center justify-center">
+                          <Heart className="w-5 h-5 text-primary/20" />
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground text-center italic">
+                      {photoCount > 0 ? `${photoCount} photos captured` : "Waiting for memories..."}
+                    </p>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
-        <div className="calendar-grid border-b border-primary/5 bg-primary/5">
-          {weekDays.map(day => (
-            <div key={day} className="py-4 text-center text-xs sm:text-sm font-semibold text-primary/60 tracking-wider uppercase">
-              {day}
-            </div>
-          ))}
-        </div>
-        
-        <div className="calendar-grid">
-          {calendarDays.map((day) => {
-            const dateStr = format(day, 'yyyy-MM-dd');
-            const memory = memories[dateStr];
-            const isToday = isSameDay(day, new Date());
-            const isCurrentMonth = isSameMonth(day, monthStart);
 
-            return (
-              <div
-                key={dateStr}
-                onClick={() => handleDateClick(day)}
-                className={cn(
-                  "relative aspect-square sm:aspect-[4/3] p-1 sm:p-2 cursor-pointer transition-all duration-300 group overflow-hidden border-r border-b border-primary/5",
-                  !isCurrentMonth && "bg-muted/10 opacity-30 grayscale",
-                  isCurrentMonth && "hover:bg-primary/5 bg-white/30"
-                )}
-              >
-                <div className="flex justify-between items-start z-10 relative">
-                  <span className={cn(
-                    "text-xs sm:text-sm font-medium w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full transition-all",
-                    isToday ? "bg-primary text-white shadow-lg scale-110" : "text-muted-foreground group-hover:text-primary",
-                    !isCurrentMonth && "text-muted-foreground/50"
-                  )}>
-                    {format(day, 'd')}
-                  </span>
-                  
-                  {memory?.mood && (
-                    <span className="text-sm sm:text-lg animate-fade-in transition-transform group-hover:scale-125">
-                      {memory.mood}
-                    </span>
-                  )}
-                </div>
-
-                {memory && (
-                  <div className="absolute inset-0 z-0 animate-fade-in">
-                    {memory.imageData && (
-                      <img 
-                        src={memory.imageData} 
-                        alt="" 
-                        className="w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
-                      />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
-                    <div className="absolute bottom-1 sm:bottom-3 left-1 sm:left-3 right-1 sm:right-3">
-                      <p className="text-[10px] sm:text-xs text-white line-clamp-1 sm:line-clamp-2 font-medium drop-shadow-md leading-tight">
-                        {memory.caption}
-                      </p>
-                    </div>
+        {view === 'profile' && (
+          <Card className="max-w-md mx-auto border-none shadow-2xl bg-white/80 backdrop-blur-2xl rounded-[2.5rem] overflow-hidden animate-fade-in">
+            <CardHeader className="text-center pt-10">
+              <CardTitle className="text-3xl font-headline text-primary">Your Profile</CardTitle>
+              <p className="text-muted-foreground">Personalize your memory experience</p>
+            </CardHeader>
+            <CardContent className="p-8 space-y-8">
+              <div className="flex flex-col items-center gap-4">
+                <div 
+                  className="relative cursor-pointer group" 
+                  onClick={() => document.getElementById('profile-upload-full')?.click()}
+                >
+                  <Avatar className="h-32 w-32 border-4 border-primary/20 shadow-xl transition-transform group-hover:scale-105">
+                    <AvatarImage src={profileImage} className="object-cover" />
+                    <AvatarFallback className="bg-primary/10 text-primary text-4xl">
+                      {displayName.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="absolute inset-0 bg-black/20 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <Camera className="w-8 h-8 text-white" />
                   </div>
-                )}
+                  <input 
+                    id="profile-upload-full" 
+                    type="file" 
+                    accept="image/*" 
+                    className="hidden" 
+                    onChange={handleProfileImageChange}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground uppercase tracking-widest">Click photo to change</p>
               </div>
-            );
-          })}
-        </div>
-      </Card>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="profile-name">How should we call you?</Label>
+                  <Input 
+                    id="profile-name"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="rounded-xl border-primary/10 h-12"
+                    placeholder="Enter your lovely name"
+                  />
+                </div>
+                <Button 
+                  onClick={handleUpdateName}
+                  className="w-full rounded-xl bg-primary hover:bg-primary/90 h-12"
+                >
+                  Save Changes
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </main>
 
       <MemoryModal
         isOpen={isModalOpen}
