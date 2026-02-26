@@ -456,6 +456,11 @@ export function MemoryCalendar() {
                   active={view === 'profile'} 
                   onClick={() => setView('profile')} 
                 />
+                <NavItem 
+                  icon={Play} 
+                  label="Slideshow" 
+                  onClick={handleOpenSlideshow} 
+                />
               </div>
 
               <div className="p-4 border-t border-primary/5">
@@ -1015,7 +1020,7 @@ export function MemoryCalendar() {
       <Slideshow 
         isOpen={isSlideshowOpen}
         onClose={() => setIsSlideshowOpen(false)}
-        memories={memoriesList?.filter(m => m.imageData) || []}
+        memories={memoriesList?.filter(m => m.imageData).sort((a,b) => a.date.localeCompare(b.date)) || []}
       />
 
       <footer className="text-center text-muted-foreground/60 text-sm py-12 font-light tracking-widest uppercase">

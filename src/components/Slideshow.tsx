@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -22,10 +21,12 @@ export function Slideshow({ isOpen, onClose, memories }: SlideshowProps) {
   const images = memories.filter(m => m.imageData);
 
   const handleNext = useCallback(() => {
+    if (images.length === 0) return;
     setCurrentIndex((prev) => (prev + 1) % images.length);
   }, [images.length]);
 
   const handlePrev = useCallback(() => {
+    if (images.length === 0) return;
     setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
   }, [images.length]);
 
