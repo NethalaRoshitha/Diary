@@ -522,7 +522,16 @@ export function MemoryCalendar() {
         {view === 'timeline' && (
           <div className="max-w-3xl mx-auto space-y-12 py-8">
             {timelineMemories.map((memory) => (
-              <Card key={memory.date} onClick={() => { setCurrentDate(parseISO(memory.date)); navigateTo('monthly'); }} className="border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] overflow-hidden cursor-pointer hover:scale-[1.02] transition-all">
+              <Card 
+                key={memory.date} 
+                onClick={() => { 
+                  setCurrentDate(parseISO(memory.date)); 
+                  setSelectedDate(memory.date);
+                  setIsModalOpen(true);
+                  navigateTo('monthly'); 
+                }} 
+                className="border-none shadow-xl bg-white/80 dark:bg-black/40 backdrop-blur-md rounded-[2.5rem] overflow-hidden cursor-pointer hover:scale-[1.02] transition-all"
+              >
                 <div className="flex flex-col md:flex-row">
                   {memory.imageData && <div className="md:w-2/5 aspect-video md:aspect-auto"><img src={memory.imageData} className="w-full h-full object-cover" /></div>}
                   <div className="flex-1 p-8 space-y-4">
