@@ -96,17 +96,14 @@ export function MemoryModal({
         setImageData(existingMemory.imageData || '');
         setPreview(existingMemory.imageData || '');
         setMood(existingMemory.mood);
+        setReflection(existingMemory.reflection || '');
       } else {
         setCaption('');
         setImageData('');
         setPreview('');
         setMood(undefined);
+        setReflection('');
       }
-
-      // Load reflection from localStorage
-      const reflectionKey = `reflection_${user.uid}_${date}`;
-      const savedReflection = localStorage.getItem(reflectionKey);
-      setReflection(savedReflection || '');
       
       setIsCropping(false);
       setTempImage(null);
@@ -160,24 +157,14 @@ export function MemoryModal({
       const memoryToSave: any = { 
         date, 
         caption: caption || "", 
-        imageData: imageData || "" 
+        imageData: imageData || "",
+        reflection: reflection || ""
       };
       
       if (mood) {
         memoryToSave.mood = mood;
       }
       
-      // Save reflection to localStorage
-      const reflectionKey = `reflection_${user.uid}_${date}`;
-      if (reflection.trim()) {
-        localStorage.setItem(reflectionKey, reflection.trim());
-      } else {
-        localStorage.removeItem(reflectionKey);
-      }
-      
-      // Emit a custom event to notify MemoryCalendar to refresh reflection icons
-      window.dispatchEvent(new Event('reflection-updated'));
-
       onSave(memoryToSave);
       onClose();
     }
@@ -421,7 +408,7 @@ export function MemoryModal({
                     value={reflection}
                     onChange={(e) => setReflection(e.target.value)}
                   />
-                  <p className="text-[10px] text-primary/40 italic">Reflections are saved privately on your device.</p>
+                  <p className="text-[10px] text-primary/40 italic">Reflections are saved securely to your cloud profile.</p>
                 </div>
               </div>
             </>
@@ -430,21 +417,19 @@ export function MemoryModal({
 
         {!isCropping && (
           <DialogFooter className="flex flex-row sm:justify-between items-center gap-2 p-6 pt-2 border-t border-primary/5 bg-white/50 sticky bottom-0">
-            {isEditMode && (existingMemory || reflection) ? (
+            {isEditMode && existingMemory ? (
               <Button 
                 variant="ghost" 
                 className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full h-10 px-3 sm:px-4"
                 onClick={() => {
                   if (date && user) {
                     onDelete(date);
-                    localStorage.removeItem(`reflection_${user.uid}_${date}`);
-                    window.dispatchEvent(new Event('reflection-updated'));
                     onClose();
                   }
                 }}
               >
                 <Trash2 className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">Delete All</span>
+                <span className="hidden sm:inline">Delete Entry</span>
               </Button>
             ) : <div />}
             <div className="flex gap-2 ml-auto">

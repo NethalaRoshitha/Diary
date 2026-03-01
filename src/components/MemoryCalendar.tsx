@@ -119,7 +119,6 @@ export function MemoryCalendar() {
   const [displayName, setDisplayName] = useState('');
   const [profileImage, setProfileImage] = useState<string>('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [reflectionsMap, setReflectionsMap] = useState<Record<string, boolean>>({});
 
   // App-style routing logic
   useEffect(() => {
@@ -167,31 +166,6 @@ export function MemoryCalendar() {
       localStorage.setItem('memory_calendar_theme', 'light');
     }
   };
-
-  // Load reflections status
-  const updateReflectionsStatus = () => {
-    if (!user) return;
-    const status: Record<string, boolean> = {};
-    const monthStart = startOfMonth(currentDate);
-    const monthEnd = endOfMonth(monthStart);
-    const days = eachDayOfInterval({ start: startOfWeek(monthStart), end: endOfWeek(monthEnd) });
-    
-    days.forEach(day => {
-      const dateStr = format(day, 'yyyy-MM-dd');
-      const reflectionKey = `reflection_${user.uid}_${dateStr}`;
-      const reflection = localStorage.getItem(reflectionKey);
-      if (reflection && reflection.trim()) {
-        status[dateStr] = true;
-      }
-    });
-    setReflectionsMap(status);
-  };
-
-  useEffect(() => {
-    updateReflectionsStatus();
-    window.addEventListener('reflection-updated', updateReflectionsStatus);
-    return () => window.removeEventListener('reflection-updated', updateReflectionsStatus);
-  }, [user, currentDate]);
 
   // Hydrate the name and profile image
   useEffect(() => {
@@ -495,7 +469,7 @@ export function MemoryCalendar() {
               {calendarDays.map((day, idx) => {
                 const dateStr = format(day, 'yyyy-MM-dd');
                 const memory = memories[dateStr];
-                const hasReflection = reflectionsMap[dateStr];
+                const hasReflection = !!memory?.reflection;
                 const isToday = isSameDay(day, new Date());
                 const isCurrentMonth = isSameMonth(day, monthStart);
                 return (
@@ -536,7 +510,7 @@ export function MemoryCalendar() {
                     <div className="flex justify-between items-start">
                       <h3 className="text-2xl font-headline text-primary">{format(parseISO(memory.date), 'MMMM do, yyyy')}</h3>
                       <div className="flex items-center gap-2">
-                        {reflectionsMap[memory.date] && <BookText className="w-5 h-5 text-primary/40" />}
+                        {memory.reflection && <BookText className="w-5 h-5 text-primary/40" />}
                         <span className="text-4xl">{memory.mood}</span>
                       </div>
                     </div>

@@ -5,7 +5,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Memory",
       "type": "object",
-      "description": "Represents a user-created memory associated with a specific date, including an image, a textual caption, and a mood emoji.",
+      "description": "Represents a user-created memory associated with a specific date, including an image, a textual caption, a mood emoji, and a personal diary reflection.",
       "properties": {
         "id": {
           "type": "string",
@@ -27,6 +27,10 @@
         "mood": {
           "type": "string",
           "description": "An emoji representing the user's mood for this specific date."
+        },
+        "reflection": {
+          "type": "string",
+          "description": "A longer personal diary entry or reflection for the day."
         },
         "ownerId": {
           "type": "string",
